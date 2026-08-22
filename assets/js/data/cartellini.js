@@ -116,6 +116,47 @@ const DETTAGLI = {
     coordinate: '[41.8567 12.5334]', operatore: '50377',
     data: '18/08/2026 11:07:20', persone: 'SOLA',
   },
+  'ipoglicemia-v3': {
+    patologia: 'NEUROLOGICA', luogo: 'STRADA',
+    giudizio: 'UOMO CONFUSO E AGGRESSIVO SU MARCIAPIEDE', collaborativo: 'NO',
+    note: 'PASSANTI RIFERISCONO STATO DI EBBREZZA — VALUTARE FF.OO.',
+    coordinate: '[41.9012 12.4877]', operatore: '50366',
+    data: '18/08/2026 14:31:09', persone: 'SOLA',
+  },
+  'incidente-v3': {
+    patologia: 'TRAUMATICA', luogo: 'STRADA',
+    giudizio: 'INCIDENTE STRADALE AUTO CONTRO PALO', collaborativo: 'SI',
+    note: 'UN OCCUPANTE ANCORA IN VETTURA — LIQUIDI A TERRA — VVF NON SUL POSTO',
+    coordinate: '[41.9231 12.4402]', operatore: '50415',
+    data: '18/08/2026 21:58:44', persone: 'SOLA',
+  },
+  'sincope-v3': {
+    patologia: 'ALTRA PATOLOGIA', luogo: 'LUOGO PUBBLICO',
+    giudizio: 'SVENUTA IN FILA — ORA COSCIENTE', collaborativo: 'SI',
+    note: 'UFFICIO POSTALE — SALA AFFOLLATA E CALDA — CHIAMA IL PERSONALE',
+    coordinate: '[41.8902 12.4823]', operatore: '50392',
+    data: '18/08/2026 10:18:33', persone: 'SOLA',
+  },
+  'ictus-v3': {
+    /* Nelle note NON si scrive che il marito sa dire l'ora di esordio:
+       quello è il pezzo che il soccorritore deve andarsi a prendere, ed
+       è la lezione del caso. La centrale dice chi c'è, non cosa sa. */
+    patologia: 'NEUROLOGICA', luogo: 'ABITAZIONE',
+    giudizio: 'NON PARLA BENE E NON MUOVE IL BRACCIO DESTRO', collaborativo: 'SI',
+    note: 'CHIAMA IL MARITO — PRESENTE IN CASA — PIANO TERRA',
+    coordinate: '[41.8798 12.5155]', operatore: '50384',
+    data: '18/08/2026 08:26:52', persone: 'SOLA',
+  },
+  'cocaina-v3': {
+    /* Stessa regola: «musica e più persone in casa» è quello che si
+       sente al telefono. La sostanza la si scopre chiedendola, e in
+       disparte. */
+    patologia: 'CARDIOCIRCOLATORIA', luogo: 'ABITAZIONE',
+    giudizio: 'BATTITO ACCELERATO — RIFERITO MALESSERE', collaborativo: 'SI',
+    note: 'CHIAMA UN AMICO — MUSICA E PIU PERSONE IN CASA',
+    coordinate: '[41.9134 12.4688]', operatore: '50399',
+    data: '19/08/2026 03:47:15', persone: 'SOLA',
+  },
 };
 
 /** Costruisce i dati del cartellino di uno scenario, senza inventare
