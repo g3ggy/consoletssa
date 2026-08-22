@@ -8,7 +8,7 @@
    Per pubblicare una nuova versione basta cambiare CACHE.
    ===================================================================== */
 
-const CACHE = 'consoletssa-1.15.1';
+const CACHE = 'consoletssa-1.16.0';
 
 const PRECACHE = [
   './',
@@ -36,6 +36,7 @@ const PRECACHE = [
   './assets/js/core/letture.js',
   './assets/js/core/bombola.js',
   './assets/js/core/cartellino.js',
+  './assets/js/core/lobby.js',
   './assets/js/core/lifepak.js',
   './assets/js/core/ecg12.js',
   './assets/js/versione.js',
@@ -53,6 +54,7 @@ const PRECACHE = [
   './assets/js/modules/corpo.js',
   './assets/js/modules/monitor.js',
   './assets/js/modules/simulazioni.js',
+  './assets/js/modules/scenari.js',
   './assets/js/modules/intervento.js',
   './assets/js/modules/intervento-palette.js',
   './assets/js/modules/ripasso.js',
@@ -62,6 +64,7 @@ const PRECACHE = [
   './vendor/GLTFLoader.js',
   './vendor/BufferGeometryUtils.js',
   './assets/models/patient.glb',
+  './assets/img/toughpad.webp',
 ];
 
 self.addEventListener('install', (event) => {

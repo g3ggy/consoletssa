@@ -52,7 +52,7 @@ assets/js/
     lifepak.js        schermo del LIFEPAK 15: 3 riquadri, tracciati, allarmi
     suoni.js          sintesi Web Audio dei toni del monitor (IEC 60601-1-8)
     ecg12.js          12 derivazioni su carta millimetrata, stampabile
-    cartellino.js     replica del cartellino di CO118
+    cartellino.js     replica del cartellino di CO118, dentro il tablet di bordo
     sim-engine.js     motore a turni, logica pura, testato
     fisiologia.js     riserve → allarme → compenso → parametri visibili. Pura
     anamnesi.js       chi risponde, cosa dice, cosa rivela. Logica pura
@@ -63,6 +63,7 @@ assets/js/
     letture.js        cosa hai misurato, com'e' scritto e da quanto. Pura
     pagella.js        com'e' andata: punti, esito, sospetto, tempo buttato. Pura
     bombola.js        quanto ossigeno resta, e per quanto. Pura
+    lobby.js          come si esce, e chi entra nel sorteggio. Pura
     manual.js markdown.js ribbon.js
   data/               solo dati, nessun DOM
     casi.js           casi per il motore a tempo (formato 3: offese, non derive)
@@ -76,7 +77,9 @@ assets/js/
     azioni.js         catalogo azioni della palette
     carte.js  carte-autoverifica.js  cartellini.js  anatomy.js
   modules/            una vista ciascuno
-    studio corpo monitor simulazioni intervento debriefing ripasso progressi
+    studio corpo monitor intervento debriefing ripasso progressi
+    simulazioni.js    la lobby: assetto, sorteggio cieco, partenza
+    scenari.js        il banco a domande, in una pagina sua
     intervento-palette.js  la palette delle azioni, staccata da intervento.js
 tests/                node --test, solo logica pura (niente DOM)
 vendor/               three.js r160 + GLTFLoader, copiati dentro
@@ -270,11 +273,32 @@ ricarica-e-svuota-cache, ma la cura è bumpare sempre tutti e tre i punti.
   rovescia che scorre da solo non esiste e non si può disegnare con un
   `setInterval`. Per questo il riquadro della squadra dice «gli restano
   40s» e non «40s».
-- **`modules/simulazioni.js` è a 913 righe, oltre le 800**, ed era già
-  oltre prima della 1.15.0: è il modulo del motore vecchio. Il prossimo
-  pezzo che entra lì dentro va preceduto da un'estrazione, e il candidato
-  è la barra dei filtri con le sue chip. (`data/casi.js` a 1262 righe è
-  l'altra eccezione, ma è un file di soli dati: sono sette scenari.)
+- **`modules/scenari.js` è a 902 righe, oltre le 800**: è il motore
+  vecchio, che in 1.16.0 ha traslocato lì da `simulazioni.js` senza essere
+  migliorato. Non vale la pena rattoppare un file destinato a sparire —
+  cala da solo a ogni scenario convertito — ma se proprio ci deve entrare
+  qualcosa, prima si estrae, e il candidato è la barra dei filtri con le
+  sue chip. (`data/casi.js` a 1262 righe è l'altra eccezione, ma è un file
+  di soli dati: sono sette scenari.)
+- **Il casuale della lobby è cieco, e deve restarlo.** Sotto «🎲 Casuale»
+  non si mette l'anteprima del caso estratto: chi vede la chiamata prima
+  di partire sceglie quella che si sente di fare, ed è l'opposto di quello
+  che serve. `core/lobby.js` per questo espone `estrai` e non `anteprima`.
+- **`estrai` restituisce `null` quando il filtro non lascia niente**, e non
+  ripiega su un caso qualunque: chi ha chiesto trauma difficile e non ce
+  n'è deve vederselo dire. Chi la chiama deve reggere il `null`.
+- **Tipo e livello non stanno nell'indirizzo**, equipaggio ed esame sì
+  (`msb`, `esame`, `msb-esame`). I primi due servono a estrarre e dopo non
+  contano; gli altri due cambiano la partita e devono sopravvivere a un
+  ricaricamento.
+- **La cornice del tablet è un WebP col buco trasparente**, non
+  un'immagine con un rettangolo verde da coprire: il cartellino ci sta
+  dietro, così i bordi arrotondati e le ombre della scocca gli passano
+  sopra. Le quattro percentuali del buco sono misurate sul file e stanno
+  nel CSS su `.tablet-schermo`, dove `tests/stili.test.mjs` le può leggere.
+- **Il token dell'allarme si chiama `--amber`**, non `--warn`: `--warn` non
+  esiste in `tokens.css`, e una regola che lo usa non colora niente senza
+  dare errore.
 - **I nomi dei ruoli stanno in un posto solo**, `core/squadra.js`:
   `NOMI_MEMBRO`, `etichettaMembro` e `versoIlMembro` per la preposizione
   che si fonde con l'articolo. Erano tre copie — nel motore, in
@@ -412,6 +436,17 @@ Due scostamenti dal piano, decisi durante l'esecuzione e verificati:
   «maschera semplice» come ipotizzava il piano. È la lezione giusta — il
   presidio più leggero che bastava — ma non è quello che il piano si
   aspettava.
+
+**Fatto in 1.16.0.** La lobby e il tablet di bordo. `#/simulazioni` non fa
+più due cose insieme: è una lobby dove si sceglie l'assetto — equipaggio,
+esame, e i filtri del sorteggio — e si parte senza sapere cosa arriva. Il
+motore a domande sta in `#/scenari`, e la riga che lo richiama porta il
+numero di quelli rimasti, quindi sparirà da sola. Il cartellino di CO118 si
+legge dentro la cornice del Toughpad, e ce l'hanno tutti e sette i casi, non
+due. Specifica e piano restano come storia della decisione:
+
+- `docs/superpowers/specs/2026-08-22-lobby-e-tablet-design.md`
+- `docs/superpowers/plans/2026-08-22-lobby-e-tablet.md`
 
 **Il prossimo pezzo** è la **scheda ARES compilabile** — le diciassette classi
 nascono in 1.12.0 e servono lì — insieme all'**inventario sfogliabile** dello
