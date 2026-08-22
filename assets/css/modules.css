@@ -551,3 +551,46 @@
   margin-top: 10px; font-family: var(--body); font-size: var(--fs-sm);
   color: var(--ink-3); font-style: italic;
 }
+
+/* =====================================================================
+   IL TABLET DI BORDO — il cartellino dentro il Toughpad
+   ===================================================================== */
+/* La cornice è un WebP col buco trasparente: il cartellino sta DIETRO,
+   così i bordi arrotondati e le ombre della scocca gli passano sopra.
+   Le quattro percentuali sono misurate sul file, e `tests/stili.test.mjs`
+   le presidia. */
+.tablet { position: relative; width: 100%; max-width: 720px; margin: 0 auto; aspect-ratio: 1 / 1; }
+
+.tablet-schermo {
+  position: absolute;
+  left: 10.84%; top: 25.59%; width: 78.13%; height: 49.12%;
+  overflow: auto; background: #F7F9FC;
+}
+.tablet-schermo .cartellino { border: 0; border-radius: 0; box-shadow: none; min-height: 100%; }
+
+.tablet-scocca { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+.tablet-apri { display: none; }
+
+/* Il cartellino a schermo pieno. È un pannello dell'applicazione, non un
+   dialogo di sistema: `window.confirm` blocca l'automazione del browser. */
+.tablet-pieno {
+  position: fixed; inset: 0; z-index: 60;
+  display: flex; align-items: flex-start; justify-content: center;
+  padding: var(--sp-4); overflow: auto;
+  background: rgba(4, 10, 13, .82);
+}
+.tablet-foglio { width: 100%; max-width: 640px; display: grid; gap: var(--sp-3); }
+
+@media (max-width: 819px) {
+  /* Dentro la cornice, su un telefono, il cartellino è un francobollo:
+     non lo si fa scorrere con le dita dentro un buco di 300 pixel — lo
+     si apre. */
+  .tablet-schermo { overflow: hidden; }
+  .tablet-apri {
+    display: block; width: 100%; margin-top: var(--sp-2);
+    padding: 10px; border: 1px solid var(--line); border-radius: var(--r-md);
+    background: var(--surface-2); color: var(--ink-2);
+    font: inherit; font-size: 14px; cursor: pointer;
+  }
+}

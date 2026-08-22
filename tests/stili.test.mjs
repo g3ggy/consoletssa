@@ -134,3 +134,31 @@ test('il tablet in verticale non prende il layout del telefono', () => {
   assert.ok(minima <= 834,
     `le due colonne partono da ${minima}px: un iPad in verticale (834) resta in colonna singola`);
 });
+
+test('il buco dello schermo del tablet resta dove è stato misurato', () => {
+  /* Le quattro percentuali vengono dal PNG, contate pixel per pixel. Se
+     qualcuno le ritocca a occhio il cartellino esce dalla cornice, e da
+     un foglio di stile non si vede: da qui sì. Per questo stanno nel
+     CSS e non in uno stile in linea dentro il JavaScript. */
+  const testo = css('modules.css');
+  const m = /\.tablet-schermo\s*\{([^}]*)\}/.exec(testo);
+  assert.ok(m, '.tablet-schermo non esiste in modules.css');
+  const regola = m[1];
+  [['left', '10.84%'], ['top', '25.59%'], ['width', '78.13%'], ['height', '49.12%']]
+    .forEach(([prop, val]) => {
+      assert.match(regola, new RegExp(`${prop}\\s*:\\s*${val.replace('.', '\\.')}`),
+        `${prop} dovrebbe valere ${val}`);
+    });
+});
+
+test('sotto gli 820 il cartellino si può aprire, sopra no', () => {
+  /* Dentro la cornice, su un telefono, il cartellino è un francobollo:
+     si tocca e va a schermo pieno, come si stacca il Toughbook dal
+     supporto. Su iPad e desktop si legge già e il bottone sparisce. */
+  const testo = css('modules.css');
+  assert.match(testo, /\.tablet-apri\s*\{[^}]*display:\s*none/,
+    'il bottone deve partire nascosto');
+  const stretti = blocchiMedia(testo).filter((b) => /max-width:\s*819px/.test(b.condizione));
+  assert.ok(stretti.some((b) => /\.tablet-apri/.test(b.corpo)),
+    'nessuna regola mostra il bottone sotto gli 820px');
+});

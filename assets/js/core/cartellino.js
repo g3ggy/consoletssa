@@ -2,6 +2,9 @@
    cartellino.js — il cartellino della centrale, come appare sul tablet
    di bordo. Ricalca il CARTELLINO DI CO118 del Toughbook: intestazione,
    criticità a destra, campi in colonna, riquadro SCENARIO in fondo.
+
+   Con `{ cornice: true }` si mette anche dentro il tablet vero — un
+   Panasonic FZ-G1 — che è dove il cartellino si legge sul mezzo.
    ===================================================================== */
 
 import { el } from './dom.js';
@@ -42,7 +45,7 @@ export function cartellino(caso, opzioni = {}) {
     ]);
   }
 
-  return el('div.cartellino', {}, [
+  const foglio = el('div.cartellino', {}, [
     intestazione,
     el('div.crt-corpo', {}, [
       riga('Operatore creazione', c.operatore),
@@ -62,6 +65,52 @@ export function cartellino(caso, opzioni = {}) {
       riga('Numero persone coinvolte', c.persone),
     ]),
   ]);
+
+  return opzioni.cornice ? dentroIlTablet(caso, foglio) : foglio;
+}
+
+/* Il tablet di bordo. La cornice è un WebP col buco trasparente: il
+   cartellino ci sta dietro, non sopra un rettangolo verde. Le
+   percentuali del buco stanno nel CSS, misurate sul file. */
+function dentroIlTablet(caso, foglio) {
+  const apri = el('button.tablet-apri', {
+    type: 'button',
+    onclick: () => apriASchermoPieno(caso),
+  }, ['Apri il cartellino']);
+
+  return el('div.tablet-box', {}, [
+    el('div.tablet', {}, [
+      el('div.tablet-schermo', {}, [foglio]),
+      el('img.tablet-scocca', {
+        src: new URL('../../img/toughpad.webp', import.meta.url).href,
+        alt: '', 'aria-hidden': 'true', loading: 'lazy',
+      }),
+    ]),
+    apri,
+  ]);
+}
+
+/* Sul telefono il cartellino dentro la cornice non si legge. Si tocca e
+   si apre, come si stacca il Toughbook dal supporto. */
+function apriASchermoPieno(caso) {
+  const chiudi = () => {
+    fondo.remove();
+    document.removeEventListener('keydown', suTasto);
+  };
+  const suTasto = (e) => { if (e.key === 'Escape') chiudi(); };
+
+  const fondo = el('div.tablet-pieno', {
+    role: 'dialog', 'aria-label': 'Cartellino della centrale',
+    onclick: (e) => { if (e.target === fondo) chiudi(); },
+  }, [
+    el('div.tablet-foglio', {}, [
+      cartellino(caso),
+      el('button.btn.sm', { type: 'button', onclick: chiudi }, ['Chiudi']),
+    ]),
+  ]);
+
+  document.addEventListener('keydown', suTasto);
+  document.body.append(fondo);
 }
 
 /** Solo la fascia colorata del codice, per intestazioni e riepiloghi. */

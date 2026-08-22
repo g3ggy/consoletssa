@@ -571,7 +571,7 @@ export function render(params) {
 
     el('div.int-corpo', {}, [
       el('div.int-scena', {}, [
-        cartellino(caso),
+        cartellino(caso, { cornice: true }),
         el('div.obs', {}, [
           el('div.box', {}, [el('p.lbl', { text: 'La scena' }), el('p', { text: caso.scena.testo })]),
           el('div.box', {}, [el('p.lbl', { text: 'Colpo d\'occhio' }), el('p', { text: caso.colpoOcchio.testo })]),
