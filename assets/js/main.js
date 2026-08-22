@@ -29,6 +29,7 @@ defineRoute('studio', () => import('./modules/studio.js'));
 defineRoute('corpo', () => import('./modules/corpo.js'));
 defineRoute('monitor', () => import('./modules/monitor.js'));
 defineRoute('simulazioni', () => import('./modules/simulazioni.js'));
+defineRoute('scenari', () => import('./modules/scenari.js'));
 defineRoute('intervento', () => import('./modules/intervento.js'));
 defineRoute('ripasso', () => import('./modules/ripasso.js'));
 defineRoute('progressi', () => import('./modules/progressi.js'));
@@ -183,7 +184,7 @@ function searchProvider(term) {
 
   SCENARI.forEach((c) => {
     if (fold(`${c.titolo} ${c.dispatch.testo} ${c.chiave}`).includes(t)) {
-      out.push({ group: 'scenario', title: c.titolo, subtitle: c.dispatch.testo, run: () => navigate('simulazioni') });
+      out.push({ group: 'scenario', title: c.titolo, subtitle: c.dispatch.testo, run: () => navigate('scenari', c.id) });
     }
   });
 
@@ -220,13 +221,13 @@ function boot() {
   );
 
   startRouter(outlet, (name) => {
-    const attiva = name === 'intervento' ? 'simulazioni' : name;
+    const attiva = (name === 'intervento' || name === 'scenari') ? 'simulazioni' : name;
     $$('[data-nav]').forEach((b) => {
       if (b.dataset.nav === attiva) b.setAttribute('aria-current', 'page');
       else b.removeAttribute('aria-current');
     });
     const titolo = MODULI.find((m) => m.key === name)?.label
-      || (name === 'intervento' ? 'Intervento' : 'Console');
+      || ({ intervento: 'Intervento', scenari: 'Scenari a domande' }[name] || 'Console');
     document.title = `${titolo} · Console TSSA`;
   });
 
