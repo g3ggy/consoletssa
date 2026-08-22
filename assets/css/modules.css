@@ -594,3 +594,45 @@
     font: inherit; font-size: 14px; cursor: pointer;
   }
 }
+
+/* =====================================================================
+   LA LOBBY — come si esce, non quale chiamata arriva
+   ===================================================================== */
+.lob { display: grid; gap: var(--sp-3); max-width: 720px; }
+.lob-sez { display: grid; gap: var(--sp-3); }
+
+.lob-manopola { display: grid; gap: 6px; }
+.lob-lab {
+  font-family: var(--mono); font-size: var(--fs-xs);
+  letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3);
+}
+.lob-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.lob-riga { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
+.lob-riga span { color: var(--ink-2); font-size: var(--fs-sm); flex: 1; min-width: 0; }
+
+.lob-dado {
+  display: grid; gap: 8px; justify-items: center; text-align: center;
+  padding: var(--sp-4); border: 1px dashed var(--line); border-radius: var(--r-md);
+  color: var(--ink-3);
+}
+.lob-dado-icona { font-size: 30px; line-height: 1; }
+.lob-dado p { margin: 0; }
+.lob-dado small { display: block; margin-top: 4px; }
+/* `--amber` e non `--warn`: il token d'allarme del progetto è quello. */
+.lob-vuoto { color: var(--amber); }
+
+.lob-elenco { display: grid; gap: 8px; }
+
+.lob-parti {
+  width: 100%; padding: 15px; font-size: 16px;
+  letter-spacing: .06em; font-weight: 700;
+}
+.lob-parti[disabled] { opacity: .45; cursor: not-allowed; }
+
+.lob-vecchi {
+  display: flex; align-items: center; gap: var(--sp-2);
+  width: 100%; text-align: left; font: inherit; cursor: pointer;
+}
+.lob-vecchi span { flex: 1; color: var(--ink-3); font-size: var(--fs-sm); }
+.lob-freccia { flex: 0 0 auto; color: var(--ink-3); font-size: 18px; }

@@ -14,6 +14,9 @@ const DEFAULTS = Object.freeze({
   rhythmQuiz: { seen: 0, ok: 0, per: {} },   // per: { fv: {seen, ok}, ... }
   streak: { last: null, days: 0 },
   audio: { muto: false },      // i toni del monitor
+  /* Come esci: equipaggio, filtri del sorteggio, modalità esame. Si
+     imposta una volta e resta, perché è la cosa che si cambia di rado. */
+  assetto: null,
 });
 
 let state = load();
