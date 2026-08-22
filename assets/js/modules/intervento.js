@@ -13,6 +13,7 @@ import { creaLifepak } from '../core/lifepak.js';
 import { setRibbonRhythm } from '../core/ribbon.js';
 import { creaIntervento } from '../core/sim-engine.js';
 import { NOMI_MEMBRO } from '../core/squadra.js';
+import { assettoDaIndirizzo } from '../core/lobby.js';
 import { AZIONI } from '../data/azioni.js';
 import { costruisciTabs, costruisciLista } from './intervento-palette.js';
 import { CASI, CASI_INDICE } from '../data/casi.js';
@@ -462,12 +463,18 @@ function aggiornaTutto() {
 export function render(params) {
   const idCaso = params?.[0];
   const caso = CASI_INDICE[idCaso] || CASI[0];
-  /* `#/intervento/shock-v3/msb` parte senza infermiere: fuori dal Lazio
-     l'ambulanza è di soli soccorritori, e quando serve una vena o un
-     farmaco si chiama l'automedica e la si aspetta. */
-  const membri = params?.[1] === 'msb'
+  /* `#/intervento/shock-v3/msb-esame`: le etichette dell'assetto si
+     uniscono col trattino, e chi le sa leggere è `core/lobby.js`. Il
+     vecchio `/msb` da solo continua a valere.
+
+     Senza infermiere si parte fuori dal Lazio: l'ambulanza è di soli
+     soccorritori, e quando serve una vena o un farmaco si chiama
+     l'automedica e la si aspetta. */
+  const assetto = assettoDaIndirizzo(params?.[1]);
+  const membri = assetto.equipaggio === 'msb'
     ? ['tu', 'autista']
     : ['tu', 'autista', 'infermiere'];
+  modalitaEsame = assetto.esame;
 
   const radice = el('div');
   const mon = costruisciMonitor();
@@ -501,12 +508,6 @@ export function render(params) {
   const tempoBarra = el('i');
   const tempoTacche = el('div.tacche');
   const tempoTxt = el('b', { text: '0s' });
-
-  const esameChip = el('button.chip', { type: 'button', 'aria-pressed': String(modalitaEsame) }, ['Modalità esame']);
-  esameChip.addEventListener('click', () => {
-    modalitaEsame = !modalitaEsame;
-    esameChip.setAttribute('aria-pressed', String(modalitaEsame));
-  });
 
   /* Conferma in due tempi invece di una finestra di sistema: resta
      dentro la pagina e non interrompe chi sta usando il telefono. */
@@ -560,7 +561,6 @@ export function render(params) {
       ]),
       badgeCriticita(caso),
       el('span.spacer'),
-      esameChip,
       consegna,
     ]),
 
