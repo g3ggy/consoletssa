@@ -19,7 +19,7 @@ spiegano *perché*, non *cosa*: il lettore è un volontario che studia, non un
 programmatore.
 
 **Il contenuto clinico viene dai manuali**, non dalla memoria. Le fonti stanno in
-`content/manuale.md` (appunti dell'autore) e nei PDF dentro `tmp/`, che è fuori da git:
+`content/manuale.md` (il manuale del sito, riscritto a dicembre 2026) e nei PDF dentro `tmp/`, che è fuori da git:
 manuale Bolognin TSSA 2022, linee guida ERC in traduzione IRC (dieci capitoli in
 `tmp/lineeguicaerc/`: otto sono **ERC 2025**, il 6 e il 7 sono ancora 2021),
 manuale LIFEPAK 15.
@@ -28,6 +28,14 @@ Il testo estratto sta in `tmp/testi/`, e **`tmp/testi/FONTI.md` è la mappa**: d
 capitolo tratta cosa e a che riga, e raccoglie i numeri che finiscono nel motore con
 il rimando alla fonte. Si parte sempre da lì. Se `tmp/testi/` è vuoto si riestrae con
 `pdftotext -layout`, il comando è in cima a FONTI.md.
+
+**Supporto dei browser**: chi la usa è su Safari per iPhone. Si usa senza riserve
+quello che è *Baseline Widely available*; quello che è solo *Newly available* si usa
+con un controllo e un ripiego leggero (meno di venti righe, nessuna dipendenza), e se
+il ripiego non ci sta non si usa. Prima di scrivere un componente (dialoghi, barre,
+temi, transizioni) si consultano le guide di **Modern Web Guidance**
+(<https://github.com/GoogleChrome/modern-web-guidance>): la specifica del rinnovo
+dice quali servono a ogni fase.
 
 **Immutabilità**: si creano oggetti nuovi, non si muta in-place (vale soprattutto per
 `store.js` e per lo stato del motore di simulazione).
@@ -39,14 +47,20 @@ il rimando alla fonte. Si parte sempre da lì. Se `tmp/testi/` è vuoto si riest
 ## Come è fatta
 
 ```
-index.html            import map + guscio; la barra dei moduli e il rail
+index.html            import map, i fogli, e il tema scelto letto prima di disegnare
 sw.js                 service worker: network-first, cache col numero di versione
 assets/js/
   main.js             registra le rotte e avvia il router
   versione.js         VERSIONE + NOVITA — l'unico posto dove sta il numero
   core/               pezzi riusabili, senza stato di modulo
     router.js         routing su hash; ogni modulo espone { render, destroy? }
-    store.js          localStorage, aggiornamenti immutabili, Leitner
+    store.js          le preferenze in localStorage, immutabili (niente progressi)
+    preferenze.js     cosa si salva: tema, suoni, assetto; la migrazione. Pura
+    sezioni.js        Turno, Bordo, Manuale, Esercizi: pagine, rimandi, titoli. Pura
+    guscio.js         binario/barra in basso, testata, sottovoci della sezione
+    impostazioni.js   il <dialog>: aspetto (automatico, giorno, notte) e versione
+    tema.js           scrive il tema nel <meta name="color-scheme">
+    mazzo.js          un giro di carte: quella che non sai torna in fondo. Pura
     dom.js  ui.js     el() / $() e i mattoncini dell'interfaccia
     waveform.js       canvas che scorrono (ECG, pleth, respiro) + createCanvasHost
     lifepak.js        schermo del LIFEPAK 15: 3 riquadri, tracciati, allarmi
@@ -64,7 +78,7 @@ assets/js/
     pagella.js        com'e' andata: punti, esito, sospetto, tempo buttato. Pura
     bombola.js        quanto ossigeno resta, e per quanto. Pura
     lobby.js          come si esce, e chi entra nel sorteggio. Pura
-    manual.js markdown.js ribbon.js
+    manual.js markdown.js
   data/               solo dati, nessun DOM
     casi.js           casi per il motore a tempo (formato 3: offese, non derive)
     offese.js         catalogo delle offese: che cosa fa male al paziente
@@ -72,13 +86,14 @@ assets/js/
     indicazioni.js    quando un gesto e' indicato, con la fonte del manuale accanto
     presidi.js        le famiglie dei presidi: Guedel, sondini, ossigeno, aghi
     classi-patologia.js  le diciassette classi della scheda ARES 118
+    codici-soccorso.js   il foglio dei codici della scheda: strutture, reparti, prestazioni, dinamiche, condizioni
     scenari.js        i 12 scenari a domande (motore vecchio)
     scenari-arrivo.js arrivo/situazione/azioniSbagliate/deriva per ogni scenario
     azioni.js         catalogo azioni della palette
     carte.js  carte-autoverifica.js  cartellini.js  anatomy.js
   modules/            una vista ciascuno
-    studio corpo monitor intervento debriefing ripasso progressi
-    simulazioni.js    la lobby: assetto, sorteggio cieco, partenza
+    studio corpo monitor intervento debriefing ripasso
+    simulazioni.js    la lobby: per ora è la pagina del Turno (#/turno)
     scenari.js        il banco a domande, in una pagina sua
     intervento-palette.js  la palette delle azioni, staccata da intervento.js
 tests/                node --test, solo logica pura (niente DOM)
@@ -88,7 +103,7 @@ content/manuale.md    il manuale che il modulo Studio legge
 
 Due motori di simulazione convivono:
 
-- **`modules/simulazioni.js`** — il vecchio, a 8 passi con domande. Ne restano
+- **`modules/scenari.js`** — il vecchio, a 8 passi con domande. Ne restano
   sei: bpco, arresto, anticoagulante, anafilassi, cocaina, schiacciamento.
 - **`modules/intervento.js` + `core/sim-engine.js` + `core/fisiologia.js`** — il
   nuovo, a tempo, con squadra di tre, palette di azioni, diario e debriefing.
@@ -166,7 +181,8 @@ La conversione degli altri cinque scenari sul motore nuovo è lavoro ancora da f
 
 ```bash
 # server locale (i moduli ES non partono da file://)
-python3 -m http.server 8925
+python3 servi.py            # http://127.0.0.1:8925/
+python3 servi.py --rete     # anche dal telefono, sulla rete di casa
 
 # test
 node --test tests/*.test.mjs
@@ -336,6 +352,64 @@ ricarica-e-svuota-cache, ma la cura è bumpare sempre tutti e tre i punti.
   si chiama `parametriVisibili` da uno script e si guardano i numeri. Quelli
   scritti a mano nel motore a domande spesso non stanno in piedi con la
   fisiologia, e quando divergono ha ragione la fisiologia.
+- **Il manuale non dice da dove viene.** Niente lezioni, appunti, pagine del
+  libro, nomi di persone: è un manuale, non un quaderno. Gli episodi si
+  raccontano come «Un caso reale». `tests/manuale.test.mjs` lo presidia, e
+  presidia anche i 36 capitoli con le loro ancore, a cui puntano carte, corpo
+  e debriefing.
+- **`fonte` nei dati è per chi sviluppa, e non si mostra.** Le righe del libro
+  («:5428») e «ASSUNZIONE NOSTRA» finivano nel debriefing e nella palette: al
+  volontario non dicono niente. La fonte resta accanto al dato, nel codice.
+- **`assets/models/patient.glb` è un personaggio Mixamo**, e la licenza Mixamo
+  non permette di ridistribuire il file grezzo: in un repository pubblico è una
+  zona grigia. Il sostituto scelto è Rocketbox `Sports_Male_01`, MIT (vedi la
+  specifica del rinnovo).
+- **Il foglio dei codici si trascrive com'è**, anche dove sbaglia: 120048 è sia
+  Marino sia Velletri, e C1901 «Stato febbrile» sta sotto la contaminazione.
+  Chi compila ha in mano quel foglio. Le stranezze hanno una `nota` e il test le
+  conosce.
+- **Il tema è il `<meta name="color-scheme">`, non una classe.** `tokens.css`
+  scrive i colori con `light-dark()` e mette `color-scheme: light dark` su
+  `:root`; lo script in testa a `index.html` (prima dei fogli, e non un
+  modulo) riscrive il meta in `light` o `dark` se dalle impostazioni hai
+  fissato il tema, e `core/tema.js` fa lo stesso quando cambi idea. Un
+  `[data-theme]` nei fogli non lo legge più nessuno.
+- **Con `light-dark()` `getPropertyValue('--phos')` restituisce la formula**,
+  non il colore: un canvas la ignora e tiene il colore di prima senza
+  errori. Per dare un token a un canvas si passa da `coloreDi()` in
+  `core/ui.js`.
+- **`--cri` è un testo, `--cri-pieno` è un fondo.** Di notte `--cri` è un
+  rosso chiaro che si legge sul nero ma non regge il bianco sopra: ogni
+  fondo rosso con scritta bianca usa `--cri-pieno`.
+- **Gli indirizzi vecchi sono rimandi** (`defineAlias` nel router, elenco in
+  `core/sezioni.js`): `#/simulazioni`, `#/progressi`, `#/bordo`… si
+  riscrivono al posto con `history.replaceState`, così il tasto indietro
+  non rimbalza. Un rimando che ha lo stesso nome di una pagina la
+  oscurerebbe: `tests/sezioni.test.mjs` lo impedisce.
+- **Il «salta al contenuto» non è un'ancora**: col routing su hash
+  `#contenuto` verrebbe preso per una pagina. Sposta il fuoco con uno
+  script.
+- **In `localStorage` solo preferenze**, sotto `consoletssa.preferenze`:
+  tema, suoni, assetto. La chiave dei progressi della 1.x
+  (`consoletssa.v1`) si legge una volta, se ne salvano suoni e assetto, e
+  si cancella. Niente capitoli letti, carte, punteggi: finché non c'è
+  un'app o un accesso (decisione 1b del rinnovo).
+- **Le sottovoci sul telefono sono link con `aria-current`, non un
+  tablist**: cambiano l'indirizzo, quindi sono navigazione (guida `tabs`).
+- **`.rail-nav ul` azzera margini e rientri**, e batte `.sez-voci` per
+  specificità: le sottovoci del binario si scrivono `.rail-nav .sez-voci`,
+  e sul telefono si nascondono con lo **stesso** selettore. Con uno più
+  debole tornano dentro la barra in basso, che diventa alta trecento punti.
+  `tests/stili.test.mjs` lo presidia.
+- **Nel guscio niente maiuscoletto né `var(--mono)`/`var(--disp)`**: i due
+  nomi esistono ancora solo perché i fogli dei moduli li usano, e puntano
+  al carattere di sistema. `tests/faccia.test.mjs` presidia `base.css` e
+  `app.css`; i moduli si ripassano nella fase 2.
+- **Per provare in locale `python3 -m http.server` non basta più**: la sua
+  coda di connessioni è di cinque, e quando Chrome chiede i quindici moduli
+  di `main.js` insieme qualcuna viene resettata. Il modulo che manca non dà
+  errore: la pagina resta bianca. `servi.py` è lo stesso server con la
+  coda a 128. Su GitHub Pages il problema non c'è.
 
 ---
 
@@ -448,10 +522,33 @@ due. Specifica e piano restano come storia della decisione:
 - `docs/superpowers/specs/2026-08-22-lobby-e-tablet-design.md`
 - `docs/superpowers/plans/2026-08-22-lobby-e-tablet.md`
 
-**Il prossimo pezzo** è la **scheda ARES compilabile** — le diciassette classi
-nascono in 1.12.0 e servono lì — insieme all'**inventario sfogliabile** dello
+**Il rinnovo (dicembre 2026)** viene prima di tutto il resto. Il modello è un
+«simulatore di volo» del soccorritore: **il turno in ambulanza al centro** — il
+tablet suona, la missione, l'intervento, la Centrale, la scheda coi codici veri, il
+rientro, la missione dopo — e intorno Bordo (gli strumenti veri), Manuale ed
+Esercizi. La faccia nuova a carta e inchiostro è approvata sul prototipo. **Niente
+progressi salvati** finché non c'è un'app o un accesso: Safari cancella i dati dei
+siti dopo sette giorni senza visite. L'app per iPhone è rinviata. Il manuale
+riscritto e i codici sono già fatti. Specifica e ordine delle fasi:
+
+- `docs/superpowers/specs/2026-12-12-rinnovo-design.md`
+
+**Fatta la fase 1 (12 dicembre 2026), non ancora pubblicata.** La faccia
+nuova sui token e il guscio a quattro sezioni: carta e inchiostro con
+`light-dark()`, font di sistema e manuale in serif a 18 px, tema che segue
+il telefono con giorno e notte fissabili dalle impostazioni, zone sicure,
+manifest e icone sulla carta, progressi tolti. Esce insieme alla fase 2
+come **2.0.0**: fino ad allora `versione.js` e `sw.js` restano a 1.16.0.
+I moduli hanno ancora i loro fogli vecchi (maiuscoletto, pillole): è la
+fase 2. Piano, con gli scostamenti trovati provando:
+
+- `docs/superpowers/plans/2026-12-12-guscio-e-faccia.md`
+
+La **scheda ARES compilabile** — le diciassette classi nascono in 1.12.0 e
+servono lì — entra nel turno, a fine missione. L'**inventario sfogliabile** dello
 zaino e dell'ambulanza, che pesca dalla stessa check-list da cui vengono i
-presidi. Poi le **carte di ripasso** rifatte.
+presidi, va in Bordo e serve al ripristino dopo il rientro. Poi le **carte di
+ripasso** rifatte.
 
 Restano anche i cinque scenari: la seconda metà del
 gruppo **A** — anafilassi, anticoagulante — e il gruppo **B** — bpco,
@@ -467,4 +564,6 @@ specifica da scrivere.
 - **`ragguaglioVoci` sui quattro casi già scritti**: chi non le dichiara non vede
   il riquadro del confronto, e va bene così. Si aggiungono toccando quel caso.
 
-Fuori perimetro per scelta dell'autore: account, sincronizzazione, export dei progressi.
+Account e sincronizzazione: non adesso. I progressi tornano solo con l'app o con
+un accesso a registrazione, e ognuno avrà la sua specifica (decisione 1b del
+rinnovo).

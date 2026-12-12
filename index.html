@@ -1,28 +1,43 @@
 <!DOCTYPE html>
-<html lang="it" data-theme="monitor">
+<html lang="it">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Console TSSA — addestramento soccorritore</title>
-<meta name="description" content="Banco di addestramento per soccorritore volontario CRI: manuale consultabile, corpo umano 3D esplorabile, ritmi cardiaci dal vivo, simulazioni di intervento con debriefing e ripasso a ripetizione dilazionata.">
-<meta name="theme-color" content="#0A0E12">
+<meta name="text-scale" content="scale">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#F6F4EF" media="(prefers-color-scheme: light)" data-schema="light">
+<meta name="theme-color" content="#141619" media="(prefers-color-scheme: dark)" data-schema="dark">
+<script>
+  /* Prima di disegnare: se dalle impostazioni hai fissato giorno o notte,
+     la pagina nasce già così invece di lampeggiare nell'altro tema. È la
+     stessa cosa che fa core/tema.js, che a questo punto non è ancora
+     caricato. */
+  try {
+    const tema = (JSON.parse(localStorage.getItem('consoletssa.preferenze')) || {}).tema;
+    const schema = { giorno: 'light', notte: 'dark' }[tema];
+    if (schema) {
+      document.querySelector('meta[name="color-scheme"]').content = schema;
+      const fondo = { light: '#F6F4EF', dark: '#141619' }[schema];
+      document.querySelectorAll('meta[name="theme-color"]').forEach((m) => { m.content = fondo; });
+    }
+  } catch (err) {
+    /* preferenze illeggibili o archivio bloccato: si segue il telefono */
+  }
+</script>
+<title>Console TSSA</title>
+<meta name="description" content="Il turno in ambulanza, gli strumenti di bordo, il manuale e gli esercizi del soccorritore volontario CRI.">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="Console TSSA">
 <meta name="format-detection" content="telephone=no">
 <link rel="apple-touch-icon" href="./assets/icons/icon-192.png">
-<meta name="color-scheme" content="dark light">
 <link rel="manifest" href="./manifest.webmanifest">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230A0E12'/%3E%3Cpath d='M13 5h6v8h8v6h-8v8h-6v-8H5v-6h8z' fill='%23E0243C'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23F6F4EF'/%3E%3Cpath d='M13 6h6v7h7v6h-7v7h-6v-7H6v-6h7z' fill='%23C8202F'/%3E%3C/svg%3E">
 
 <meta property="og:title" content="Console TSSA">
-<meta property="og:description" content="Studio, esplorazione e simulazione per il corso TSSA / soccorritore volontario CRI.">
+<meta property="og:description" content="Il turno in ambulanza, gli strumenti di bordo, il manuale e gli esercizi del soccorritore volontario CRI.">
 <meta property="og:type" content="website">
-
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600;650&display=swap" rel="stylesheet">
 
 <link rel="stylesheet" href="./assets/css/tokens.css">
 <link rel="stylesheet" href="./assets/css/base.css">
@@ -44,11 +59,11 @@
 <body>
 
 <noscript>
-  <div style="max-width:620px;margin:60px auto;padding:24px;border:1px solid #24313B;border-radius:12px">
+  <div style="max-width:620px;margin:60px auto;padding:24px;border:1px solid #E4E0D8;border-radius:16px;background:#fff;font-family:system-ui,sans-serif">
     <h1 style="font-size:22px">Console TSSA</h1>
     <p>Questa applicazione ha bisogno di JavaScript per funzionare: il manuale, il modello 3D e le
     simulazioni vengono costruiti nel browser.</p>
-    <p>Gli appunti in formato testo restano comunque leggibili:
+    <p>Il manuale resta comunque leggibile in formato testo:
     <a href="./content/manuale.md">manuale in markdown</a>.</p>
   </div>
 </noscript>

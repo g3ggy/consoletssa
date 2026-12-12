@@ -1,16 +1,23 @@
 /* =====================================================================
-   studio.js — lettura del manuale: indice, capitolo, avanzamento.
+   studio.js — il manuale: indice e capitolo.
+
+   Fino alla 1.16 c'erano il «segna come letto» e la barra
+   dell'avanzamento. Sono spariti con i progressi (specifica del rinnovo,
+   decisione 1b): Safari cancella i dati di un sito dopo sette giorni
+   senza visite, e un avanzamento che si azzera da solo mente. La faccia
+   nuova del manuale arriva con la fase 2.
    ===================================================================== */
 
-import { el, mount, $, fold } from '../core/dom.js';
+import { el, $, fold } from '../core/dom.js';
 import { renderMarkdown } from '../core/markdown.js';
 import { loadManual } from '../core/manual.js';
-import { getState, markRead, isRead, update } from '../core/store.js';
 import { icon } from '../core/ui.js';
 import { navigate } from '../core/router.js';
 
 let manual = null;
-let ui = null;
+/* Il capitolo aperto per ultimo, solo per questa visita: se dal Turno
+   torni al Manuale ritrovi il segno. Non si salva. */
+let ultimoCapitolo = null;
 
 /* ------------------------------ indice ------------------------------ */
 function buildToc(chapters, activeSlug, filter) {
@@ -34,7 +41,7 @@ function buildToc(chapters, activeSlug, filter) {
     }
     wrap.append(el('a', {
       href: `#/studio/${c.slug}`,
-      class: [c.slug === activeSlug ? 'active' : '', isRead(c.slug) ? 'done' : ''].filter(Boolean).join(' '),
+      class: c.slug === activeSlug ? 'active' : '',
     }, [
       el('span.n', { text: String(c.n) }),
       el('span', { text: c.title }),
@@ -52,40 +59,20 @@ function chapterView(chapter) {
   const prev = manual.chapters[idx - 1];
   const next = manual.chapters[idx + 1];
 
-  const readBtn = el('button.btn', { type: 'button' });
-  const syncReadBtn = () => {
-    const done = isRead(chapter.slug);
-    readBtn.replaceChildren(icon('check'), document.createTextNode(done ? 'Letto' : 'Segna come letto'));
-    readBtn.setAttribute('aria-pressed', String(done));
-  };
-  readBtn.addEventListener('click', () => {
-    markRead(chapter.slug, !isRead(chapter.slug));
-    syncReadBtn();
-    ui?.refreshToc();
-    ui?.refreshProgress();
-  });
-  syncReadBtn();
-
   const nav = el('div.chapter-nav', {}, [
     prev
       ? el('button.btn', { type: 'button', onclick: () => navigate('studio', prev.slug) },
         [icon('prev'), `${prev.n}. ${prev.title}`])
       : el('span', { style: { flex: '1' } }),
     next
-      ? el('button.btn.pri', { type: 'button', onclick: () => {
-        if (!isRead(chapter.slug)) { markRead(chapter.slug, true); ui?.refreshToc(); ui?.refreshProgress(); }
-        navigate('studio', next.slug);
-      } }, [`${next.n}. ${next.title}`, icon('next')])
+      ? el('button.btn.pri', { type: 'button', onclick: () => navigate('studio', next.slug) },
+        [`${next.n}. ${next.title}`, icon('next')])
       : el('button.btn.pri', { type: 'button', onclick: () => navigate('ripasso') },
-        ['Vai al ripasso', icon('next')]),
+        ['Vai alle carte', icon('next')]),
   ]);
 
   return el('div.chapter', {}, [
-    el('div.row', { style: { marginBottom: '10px' } }, [
-      el('span.lbl', { style: { margin: '0' }, text: `${chapter.part} · capitolo ${chapter.n}` }),
-      el('span.spacer'),
-      readBtn,
-    ]),
+    el('p.lbl', { text: `${chapter.part} · capitolo ${chapter.n}` }),
     el('h2', { text: chapter.title }),
     body,
     nav,
@@ -96,9 +83,9 @@ function chapterView(chapter) {
 export async function render(params) {
   manual = await loadManual();
 
-  const slug = params?.[0] || getState().lastChapter || manual.chapters[0].slug;
+  const slug = params?.[0] || ultimoCapitolo || manual.chapters[0].slug;
   const chapter = manual.chapters.find((c) => c.slug === slug) || manual.chapters[0];
-  update({ lastChapter: chapter.slug });
+  ultimoCapitolo = chapter.slug;
 
   const search = el('input.toc-search', {
     type: 'search', placeholder: 'Filtra i capitoli…', 'aria-label': 'Filtra i capitoli',
@@ -116,48 +103,10 @@ export async function render(params) {
     tocToggle.setAttribute('aria-expanded', String(open));
   });
   search.addEventListener('input', () => {
-    const old = $('.toc-body', tocHost);
-    old.replaceWith(buildToc(manual.chapters, chapter.slug, search.value));
+    $('.toc-body', tocHost).replaceWith(buildToc(manual.chapters, chapter.slug, search.value));
   });
 
-  const progressMeter = el('div.meter', {}, [el('i')]);
-  const progressTxt = el('span.num', { style: { fontSize: '13px' } });
-  const main = el('div.study-main');
-
-  const bar = el('div.study-bar', {}, [
-    el('div.prog', {}, [
-      el('span.lbl', { style: { margin: '0' }, text: 'Avanzamento sul manuale' }),
-      progressMeter,
-    ]),
-    progressTxt,
-    el('span.spacer'),
-    el('button.btn.sm', { type: 'button', onclick: () => navigate('simulazioni') },
-      [icon('sim'), 'Metti alla prova']),
-  ]);
-
-  function refreshProgress() {
-    const read = manual.chapters.filter((c) => isRead(c.slug)).length;
-    const pct = Math.round((read / manual.chapters.length) * 100);
-    $('i', progressMeter).style.width = `${pct}%`;
-    progressTxt.textContent = `${read}/${manual.chapters.length} · ${pct}%`;
-  }
-
-  ui = {
-    refreshToc() {
-      const old = $('.toc-body', tocHost);
-      old.replaceWith(buildToc(manual.chapters, chapter.slug, search.value));
-    },
-    refreshProgress,
-  };
-
-  mount(main, bar, chapterView(chapter));
-  refreshProgress();
-
   return el('div.view', {}, [
-    el('div.study', {}, [tocHost, main]),
+    el('div.study', {}, [tocHost, el('div.study-main', {}, [chapterView(chapter)])]),
   ]);
-}
-
-export function destroy() {
-  ui = null;
 }

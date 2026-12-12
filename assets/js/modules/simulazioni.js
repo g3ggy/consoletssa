@@ -200,8 +200,8 @@ export function render() {
 
   const vista = el('div.view', {}, [
     el('div.view-head', {}, [
-      el('h2', { text: 'Simulazioni' }),
-      el('p', { text: 'Un intervento per volta, dalla chiamata al ragguaglio. La chiamata non la scegli: prepari il mezzo e aspetti. Alla fine il debriefing dice dove hai sbagliato e perché.' }),
+      el('h2', { text: 'Turno' }),
+      el('p', { text: 'Scegli con che equipaggio esci e aspetta la chiamata: quale arriva non lo decidi tu. Un intervento per volta, dalla chiamata al ragguaglio, e alla fine il debriefing dice dove hai sbagliato e perché.' }),
     ]),
     corpo,
   ]);

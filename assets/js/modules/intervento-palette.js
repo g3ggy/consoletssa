@@ -138,10 +138,7 @@ function rigaFamiglia(ctx, idFamiglia, voci) {
   if (!aperta) return riga;
 
   const misure = el('div.pal-misure', {}, [
-    el('p.pal-come', {}, [
-      meta.comeSiMisura,
-      el('small', { text: meta.fonteMisura }),
-    ]),
+    el('p.pal-come', { text: meta.comeSiMisura }),
     el('div.pal-scelte', {}, voci.map((v) => {
       const b = el('button.pal-mis', {
         type: 'button',

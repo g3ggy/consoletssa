@@ -1,12 +1,12 @@
 {
-  "name": "Console TSSA — addestramento soccorritore",
+  "name": "Console TSSA",
   "short_name": "Console TSSA",
-  "description": "Manuale, corpo umano 3D, ritmi cardiaci e simulazioni di intervento per il corso TSSA / soccorritore volontario CRI.",
+  "description": "Il turno in ambulanza, gli strumenti di bordo, il manuale e gli esercizi del soccorritore volontario CRI.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0A0E12",
-  "theme_color": "#0A0E12",
+  "background_color": "#F6F4EF",
+  "theme_color": "#F6F4EF",
   "lang": "it",
   "categories": ["education", "medical"],
   "icons": [

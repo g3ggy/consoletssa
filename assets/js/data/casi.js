@@ -708,7 +708,7 @@ export const CASI = [
       dannose: [
         {
           id: 'sposta-sicurezza', penalita: 3,
-          perche: 'Estrarlo di peso dall\'abitacolo si fa solo con un pericolo imminente e nessuna alternativa. Qui la scena si mette in sicurezza, e per tirarlo fuori c\'è il KED: è nato per questo — tutelare il rachide mentre si estrae un infortunato da un veicolo (Bolognin :9301).',
+          perche: 'Estrarlo di peso dall\'abitacolo si fa solo con un pericolo imminente e nessuna alternativa. Qui la scena si mette in sicurezza, e per tirarlo fuori c\'è il KED: è nato per questo — tutelare il rachide mentre si estrae un infortunato da un veicolo.',
         },
         {
           id: 'telo', penalita: 2,
@@ -874,7 +874,7 @@ export const CASI = [
       dannose: [
         {
           id: 'posizione-seduta', penalita: 3,
-          perche: 'Il manuale dice di mantenerla supina o in posizione antishock: farla sedere o alzare in piedi può provocare una ulteriore sincope (Bolognin :4322). Ed è esattamente quello che succede.',
+          perche: 'Il manuale dice di mantenerla supina o in posizione antishock: farla sedere o alzare in piedi può provocare una ulteriore sincope. Ed è esattamente quello che succede.',
         },
         {
           id: 'spinale',
@@ -1200,7 +1200,7 @@ export const CASI = [
             {
               t: 'Se rifiuta è un suo diritto: firma il rifiuto e ce ne andiamo',
               ok: false,
-              w: 'Cocaina e alcol insieme fanno cocaetilene nel fegato, più tossico e a emivita più lunga della cocaina da sola. Il caso citato a lezione è arrivato in terapia intensiva con frequenza 160 e pressione non rilevabile — cioè in shock — con un tracciato slargato che sembrava una tachicardia ventricolare.',
+              w: 'Cocaina e alcol insieme fanno cocaetilene nel fegato, più tossico e a emivita più lunga della cocaina da sola. Un caso reale: un paziente arrivato in terapia intensiva con frequenza 160 e pressione non rilevabile — cioè in shock — con un tracciato slargato che sembrava una tachicardia ventricolare.',
             },
           ],
         },

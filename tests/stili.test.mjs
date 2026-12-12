@@ -162,3 +162,49 @@ test('sotto gli 820 il cartellino si può aprire, sopra no', () => {
   assert.ok(stretti.some((b) => /\.tablet-apri/.test(b.corpo)),
     'nessuna regola mostra il bottone sotto gli 820px');
 });
+
+test('le barre fisse lasciano lo spazio del sistema', () => {
+  /* La barra in basso sta sopra la barra della home dell'iPhone, la
+     testata sotto la tacca quando la console è aperta dalla schermata
+     Home: senza i margini di sicurezza le voci finiscono sotto le dita
+     del sistema (guida form-factor-adaptation). */
+  const testo = css('app.css');
+  const telefono = blocchiMedia(testo)
+    .find((b) => /max-width:\s*900px/.test(b.condizione) && /\.rail\s*\{/.test(b.corpo));
+  assert.ok(telefono, 'manca la barra in basso per il telefono');
+  assert.match(/\.rail\s*\{([^}]*)\}/.exec(telefono.corpo)[1], /env\(safe-area-inset-bottom/);
+  assert.match(/\.topbar\s*\{([^}]*)\}/.exec(testo)[1], /env\(safe-area-inset-top/);
+});
+
+test('il foglio delle impostazioni non fa scorrere la pagina sotto', () => {
+  /* Un <dialog> modale rende inerte la pagina ma non ne ferma lo
+     scorrimento: servono tutte e due le regole (guida
+     prevent-page-scroll-under-modal-dialog). */
+  const testo = css('app.css');
+  assert.match(testo, /\.foglio:modal\s*\{[^}]*overscroll-behavior:\s*contain/);
+  assert.match(testo, /\.foglio::backdrop\s*\{[^}]*overflow:\s*hidden[^}]*overscroll-behavior:\s*contain/);
+});
+
+test('la sezione accesa non si riconosce dal solo colore', () => {
+  /* Chi non distingue il rosso dal grigio deve vedere lo stesso dove
+     si trova: dietro alla voce accesa c'è un fondo (WCAG 1.4.1). */
+  const testo = css('app.css');
+  assert.match(testo, /\.sez-link\[aria-current\]\s*\{[^}]*background:/);
+  const telefono = blocchiMedia(testo).find((b) => /max-width:\s*900px/.test(b.condizione));
+  assert.match(telefono.corpo, /\.sez-link\[aria-current\] svg\s*\{[^}]*background:/);
+});
+
+test('sul telefono le sottovoci non entrano nella barra in basso', () => {
+  /* Le sottovoci del binario si nascondono sul telefono, dove salgono in
+     testa alla pagina. Se la regola che le nasconde è meno specifica di
+     quella che le dispone, vince la seconda: la barra in basso diventa
+     alta trecento punti e copre mezza pagina. Successo davvero. */
+  const testo = css('app.css');
+  const base = /([^}\n]*\.sez-voci)\s*\{[^}]*display:\s*grid/.exec(testo)?.[1]?.trim();
+  assert.ok(base, 'manca la regola che dispone le sottovoci');
+  const telefono = blocchiMedia(testo).find((b) => /max-width:\s*900px/.test(b.condizione));
+  const nascoste = telefono.corpo.split('\n')
+    .filter((r) => /display:\s*none/.test(r))
+    .flatMap((r) => r.split('{')[0].split(',').map((x) => x.trim()));
+  assert.ok(nascoste.includes(base), `sul telefono «${base}» non è nascosta con la stessa specificità`);
+});

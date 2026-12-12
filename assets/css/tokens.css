@@ -1,43 +1,95 @@
 /* =====================================================================
-   TOKENS — palette, tipografia, spaziature
-   Due temi: "monitor" (scuro, default) e "carta" (chiaro, per lo studio)
+   TOKENS — la faccia della console: carta, inchiostro, un rosso solo.
+
+   Un foglio di colori per due temi. Ogni colore che cambia fra giorno e
+   notte si scrive una volta sola con `light-dark()`, che sceglie in base
+   a `color-scheme`: il tema segue il telefono, e se dalle impostazioni ne
+   fissi uno, lo script in testa a index.html riscrive il
+   <meta name="color-scheme"> prima che la pagina si disegni (guide
+   dark-mode e dark-mode-toggle di Modern Web Guidance).
+
+   Le coppie di testo e fondo stanno sopra il 4,5:1 in tutti e due i temi:
+   `tests/faccia.test.mjs` le ricalcola a ogni collaudo.
+
+   Lo scuro del LIFEPAK e dei tracciati non dipende dal tema: è uno
+   schermo, e uno schermo resta nero anche di giorno.
    ===================================================================== */
 
 :root {
-  /* --- colori semantici clinici (invarianti fra i temi) --- */
-  --cri: #E0243C;
-  --cri-soft: rgba(224, 36, 60, .14);
-  --phos: #34D399;
-  --phos-soft: rgba(52, 211, 153, .14);
-  --amber: #F2B441;
-  --amber-soft: rgba(242, 180, 65, .14);
-  --blue: #5AA9E6;
-  --blue-soft: rgba(90, 169, 230, .14);
-  --violet: #A98BE0;
+  color-scheme: light dark;
 
-  /* codici di gravità */
-  --cod-rosso: #E0243C;
-  --cod-giallo: #F2B441;
-  --cod-verde: #34D399;
-  --cod-bianco: #C6D3DC;
+  /* --- carta e inchiostro --- */
+  --bg: light-dark(#F6F4EF, #141619);
+  --surface: light-dark(#FFFFFF, #1D2024);
+  --surface-2: light-dark(#FBFAF7, #23272C);
+  --surface-3: light-dark(#ECE8E0, #2B2F35);
+  --line: light-dark(#E4E0D8, #30353B);
+  --line-2: light-dark(#EFECE6, #262A2F);
+  --line-forte: light-dark(#D5D0C6, #454B52);
+  --ink: light-dark(#1B1E22, #ECEAE6);
+  --ink-2: light-dark(#4B5259, #B9BEC4);
+  --ink-3: light-dark(#646A71, #979DA4);
 
-  /* --- tipografia --- */
-  --disp: 'Barlow Condensed', 'Oswald', 'Arial Narrow', system-ui, sans-serif;
-  --mono: 'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  --body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  /* --- il rosso della Croce: l'azione principale e gli allarmi, basta --- */
+  --cri: light-dark(#C8202F, #FF6B76);   /* come testo e come segno */
+  /* Come fondo, col bianco sopra. Di notte il rosso chiaro dei testi
+     col bianco sopra non si legge: il fondo resta questo. */
+  --cri-pieno: #C8202F;
+  --cri-scuro: #A51A27;                   /* il bottone sotto il dito */
+  --cri-soft: light-dark(rgba(200, 32, 47, .09), rgba(255, 107, 118, .16));
 
-  --fs-xs: 11px;
-  --fs-sm: 13px;
-  --fs-base: 15px;
-  --fs-md: 17px;
-  --fs-lg: 21px;
-  --fs-xl: 27px;
-  --fs-2xl: 34px;
+  /* --- il blu del cartellino: i link e i dati da leggere --- */
+  --blue: light-dark(#1F4FA0, #8DB6F5);
+  --blue-soft: light-dark(#EAF0F8, rgba(141, 182, 245, .14));
+
+  /* --- gli esiti: andato bene, attenzione --- */
+  --phos: light-dark(#1D7A46, #5CC98B);
+  --phos-soft: light-dark(rgba(29, 122, 70, .10), rgba(92, 201, 139, .15));
+  --amber: light-dark(#8A5A00, #F2B441);
+  --amber-soft: light-dark(rgba(138, 90, 0, .10), rgba(242, 180, 65, .15));
+  --violet: light-dark(#6B4FB0, #B9A0EA);
+
+  /* --- la criticità, come sul cartellino vero: uguale giorno e notte --- */
+  --cod-rosso: #C8202F;
+  --cod-giallo: #F4D03F;
+  --cod-verde: #2E7D32;
+  --cod-bianco: #FFFFFF;
+
+  /* --- gli schermi: monitor, tracciati, corpo --- */
+  --scope-bg: #0B0F12;
+  --grid-line: rgba(52, 211, 153, .06);
+  --stage-luce: light-dark(#FFFFFF, #1E2A33);
+  --stage-ombra: light-dark(#E7E1D5, #0B1014);
+
+  --sel: light-dark(rgba(31, 79, 160, .18), rgba(141, 182, 245, .28));
+  --shadow-1: 0 1px 2px light-dark(rgba(27, 30, 34, .06), rgba(0, 0, 0, .45));
+  --shadow-2: 0 14px 34px -16px light-dark(rgba(27, 30, 34, .28), rgba(0, 0, 0, .8));
+
+  /* --- tipografia: quella del telefono, niente da scaricare --- */
+  --body: -apple-system, system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --serif: ui-serif, 'New York', Georgia, 'Times New Roman', serif;
+  --codice: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  /* Il condensato dei titoli e il monospazio delle etichette non ci sono
+     più. I due nomi restano perché i fogli dei moduli li usano ancora
+     (li ripassa la fase 2 del rinnovo): puntano al carattere di sistema. */
+  --disp: var(--body);
+  --mono: var(--body);
+
+  /* In rem: se nelle impostazioni del telefono il testo è più grande,
+     cresce anche qui (guida respect-os-text-scale). */
+  --fs-xs: .75rem;       /* 12 */
+  --fs-sm: .8125rem;     /* 13 */
+  --fs-base: .9375rem;   /* 15 */
+  --fs-md: 1.0625rem;    /* 17 */
+  --fs-lg: 1.3125rem;    /* 21 */
+  --fs-xl: 1.625rem;     /* 26 */
+  --fs-2xl: 2rem;        /* 32 */
+  --fs-prosa: 1.125rem;  /* 18: il testo del manuale */
 
   /* --- geometria --- */
-  --r-sm: 4px;
-  --r-md: 7px;
-  --r-lg: 12px;
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 16px;
   --r-full: 999px;
 
   --sp-1: 4px;
@@ -48,57 +100,18 @@
   --sp-6: 30px;
   --sp-7: 42px;
 
-  --rail-w: 232px;
+  --rail-w: 248px;
   --max-w: 1420px;
 
   --ease: cubic-bezier(.22, .61, .36, 1);
 }
 
-/* ---------------------------- tema MONITOR ------------------------- */
-:root,
-:root[data-theme="monitor"] {
-  --bg: #0A0E12;
-  --bg-grad: radial-gradient(ellipse 120% 70% at 50% -14%, #15212B 0%, #0A0E12 62%);
-  --surface: #131A21;
-  --surface-2: #19232B;
-  --surface-3: #1F2B35;
-  --scope-bg: #070B0F;
-  --line: #24313B;
-  --line-2: #33475622;
-  --ink: #DFE9EF;
-  --ink-2: #A9BAC6;
-  --ink-3: #7B8D9B;
-  --ink-shadow: rgba(0, 0, 0, .5);
-  --shadow-1: 0 1px 2px rgba(0, 0, 0, .4);
-  --shadow-2: 0 12px 34px -16px rgba(0, 0, 0, .85);
-  --grid-line: rgba(52, 211, 153, .055);
-  --sel: rgba(90, 169, 230, .26);
-  color-scheme: dark;
-}
-
-/* ----------------------------- tema CARTA -------------------------- */
-:root[data-theme="carta"] {
-  --bg: #F4F1EA;
-  --bg-grad: radial-gradient(ellipse 120% 70% at 50% -14%, #FFFDF8 0%, #EFEBE2 66%);
-  --surface: #FFFDF8;
-  --surface-2: #F7F3EA;
-  --surface-3: #EDE7DA;
-  --scope-bg: #10171C;
-  --line: #DDD5C6;
-  --line-2: #DDD5C688;
-  --ink: #22282C;
-  --ink-2: #4A555D;
-  --ink-3: #7A858D;
-  --ink-shadow: rgba(0, 0, 0, .12);
-  --shadow-1: 0 1px 2px rgba(60, 50, 30, .08);
-  --shadow-2: 0 14px 30px -18px rgba(60, 50, 30, .38);
-  --grid-line: rgba(52, 211, 153, .06);
-  --sel: rgba(90, 169, 230, .3);
-  --phos: #0E9F6E;
-  --amber: #B4761A;
-  --blue: #2C7FC0;
-  color-scheme: light;
-}
+/* Il tema fissato dalle impostazioni. Lo script in testa a index.html
+   scrive «light» o «dark» nel meta, e qui il foglio gli dà retta. Senza
+   script il meta resta «light dark» e si segue il telefono: non si rompe
+   niente. */
+:root:has(> head > meta[name="color-scheme"][content="light"]) { color-scheme: light; }
+:root:has(> head > meta[name="color-scheme"][content="dark"]) { color-scheme: dark; }
 
 @media (prefers-reduced-motion: reduce) {
   *,
@@ -109,4 +122,7 @@
     transition-duration: .001ms !important;
     scroll-behavior: auto !important;
   }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) { animation: none !important; }
 }

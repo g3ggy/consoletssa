@@ -1,5 +1,5 @@
 /* =====================================================================
-   MODULI — studio, corpo 3D, monitor, simulazioni, ripasso, cruscotto
+   MODULI — studio, corpo 3D, monitor, simulazioni, ripasso
    ===================================================================== */
 
 /* =========================== 1. STUDIO ============================== */
@@ -56,20 +56,8 @@
 .toc a .n { font-family: var(--mono); font-size: var(--fs-xs); color: var(--ink-3); flex: none; width: 1.9em; }
 .toc a:hover { background: var(--surface-2); color: var(--ink); }
 .toc a.active { background: var(--surface-2); border-left-color: var(--cri); color: var(--ink); font-weight: 600; }
-.toc a.done .n::after { content: '✓'; color: var(--phos); margin-left: 2px; }
 
 .study-main { min-width: 0; }
-.study-bar {
-  display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap;
-  padding: var(--sp-3) var(--sp-4); margin-bottom: var(--sp-4);
-  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg);
-  position: sticky; top: 60px; z-index: 12;
-  backdrop-filter: blur(10px);
-}
-.study-bar .prog { flex: 1; min-width: 140px; }
-.study-bar .prog .meter { margin-top: 5px; }
-.study-bar .num { color: var(--phos); }
-
 .chapter { animation: fade .2s var(--ease); }
 .chapter-nav {
   display: flex; gap: var(--sp-3); margin-top: var(--sp-6);
@@ -86,11 +74,10 @@
 .stage-wrap { position: relative; }
 #stage {
   width: 100%; aspect-ratio: 4 / 5; max-height: 620px;
-  background: radial-gradient(ellipse at 50% 34%, #16232C 0%, #0A1014 72%);
+  background: radial-gradient(ellipse at 50% 34%, var(--stage-luce) 0%, var(--stage-ombra) 74%);
   border: 1px solid var(--line); border-radius: var(--r-lg);
   cursor: grab; touch-action: none; position: relative; overflow: hidden;
 }
-:root[data-theme="carta"] #stage { background: radial-gradient(ellipse at 50% 34%, #FFFFFF 0%, #E7E1D5 74%); }
 #stage.drag { cursor: grabbing; }
 #stage canvas { display: block; width: 100% !important; height: 100% !important; }
 .stage-hint {
@@ -407,59 +394,15 @@
   color: var(--ink-2); font-size: var(--fs-base); line-height: 1.62;
   animation: fade .2s var(--ease);
 }
-.grade { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--sp-2); }
+.grade { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--sp-2); }
 .grade .btn { justify-content: center; }
 .grade .btn.g1 { border-color: color-mix(in srgb, var(--cri) 55%, var(--line)); }
 .grade .btn.g1:hover { border-color: var(--cri); color: var(--cri); }
-.grade .btn.g2 { border-color: color-mix(in srgb, var(--amber) 55%, var(--line)); }
-.grade .btn.g2:hover { border-color: var(--amber); color: var(--amber); }
 .grade .btn.g3:hover { border-color: var(--phos); color: var(--phos); }
-
-.boxes { display: flex; gap: var(--sp-2); flex-wrap: wrap; }
-.boxpill {
-  font-family: var(--mono); font-size: var(--fs-xs); padding: 5px 10px;
-  border: 1px solid var(--line); border-radius: var(--r-full); color: var(--ink-3);
-}
-.boxpill b { color: var(--ink); }
 
 /* quiz a risposta multipla */
 .quizcard { display: grid; gap: var(--sp-3); }
 .quizcard .qtext { font-size: var(--fs-md); line-height: 1.5; margin: 0; }
-
-/* ========================== 6. CRUSCOTTO ============================ */
-.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(168px, 1fr)); gap: var(--sp-3); }
-.stat {
-  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg);
-  padding: var(--sp-4); box-shadow: var(--shadow-1);
-}
-.stat .k {
-  font-family: var(--mono); font-size: 9.5px; letter-spacing: .17em;
-  text-transform: uppercase; color: var(--ink-3);
-}
-.stat .v { font-family: var(--mono); font-size: 30px; line-height: 1.15; margin-top: 5px; }
-.stat .v.phos { color: var(--phos); }
-.stat .v.cri { color: var(--cri); }
-.stat .v.amber { color: var(--amber); }
-.stat .d { font-size: var(--fs-sm); color: var(--ink-3); margin-top: 3px; }
-
-.bars { display: grid; gap: 7px; }
-.bar { display: grid; grid-template-columns: 1fr; gap: 4px; }
-.bar .h { display: flex; justify-content: space-between; font-size: var(--fs-sm); }
-.bar .h b { font-family: var(--mono); color: var(--ink-3); font-weight: 500; font-size: var(--fs-xs); }
-
-.heat { display: grid; grid-template-columns: repeat(auto-fill, 13px); gap: 3px; }
-.heat i {
-  width: 13px; height: 13px; border-radius: 3px; background: var(--surface-3);
-  display: block; border: 1px solid var(--line-2);
-}
-.heat i[data-l="1"] { background: color-mix(in srgb, var(--phos) 28%, var(--surface-3)); }
-.heat i[data-l="2"] { background: color-mix(in srgb, var(--phos) 55%, var(--surface-3)); }
-.heat i[data-l="3"] { background: var(--phos); }
-
-.emptybox {
-  padding: var(--sp-6); text-align: center; color: var(--ink-3);
-  border: 1px dashed var(--line); border-radius: var(--r-lg); font-size: var(--fs-sm);
-}
 
 /* riquadri di contesto dentro i passi degli scenari a domande */
 .box.arrivo, .box.situazione {

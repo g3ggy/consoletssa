@@ -15,8 +15,6 @@ import { el, mount, $, shuffle, pick, formatSeconds } from '../core/dom.js';
 import { icon, toast, scoreRing } from '../core/ui.js';
 import { navigate } from '../core/router.js';
 import { creaLifepak } from '../core/lifepak.js';
-import { setRibbonRhythm } from '../core/ribbon.js';
-import { saveRun } from '../core/store.js';
 import { SCENARI, OPZIONI, VITAL_META, DIFFICOLTA, LIMITI_VITALI } from '../data/scenari.js';
 import { cartellino, badgeCriticita } from '../core/cartellino.js';
 
@@ -601,19 +599,6 @@ function debrief() {
   const ok = S.punti.filter((p) => p.ok).length;
   const codice = OPZIONI.codice.find((c) => c.k === caso.codice);
 
-  if (!S.salvato) {
-    S.salvato = true;
-    saveRun({
-      id: caso.id,
-      titolo: caso.titolo,
-      tipo: caso.tipo,
-      score: ok,
-      max: PUNTI_MAX,
-      seconds: S.tPrimaria,
-      errori: S.punti.filter((p) => !p.ok).map((p) => p.passo),
-    });
-  }
-
   const nomiPasso = Object.fromEntries(PASSI.map((p) => [p.key, p.label]));
   nomiPasso.tempo = 'Tempo della primaria';
 
@@ -705,7 +690,6 @@ function attaccaMonitor() {
   host.lp.collega(caso.ritmo);
   host.lp.collegaSpo2(Number(String(caso.vitali.FC.v).replace(/\D/g, '')) || 75);
   host.lp.setMessaggio('');
-  setRibbonRhythm(caso.ritmo);
   log('Monitor applicato');
 }
 
@@ -732,7 +716,6 @@ function nuovoCaso(forceId) {
     misuratiA: {},
     chiesti: {},
     log: [],
-    salvato: false,
   };
   stopTimer();
 
@@ -760,7 +743,6 @@ function nuovoCaso(forceId) {
   host.score.textContent = '0';
   $('b', host.timer).textContent = '—';
   host.lp.setMessaggio('COLLEGARE GLI ELETTRODI');
-  setRibbonRhythm('sinusale');
 
   host.title.textContent = scelto.titolo;
   host.meta.replaceChildren(...[
@@ -889,10 +871,6 @@ function vistaElenco() {
         el('span.badge.b-no', { text: DIFFICOLTA[c.difficolta].label }),
       ]),
     ]))),
-    el('p', { style: { marginTop: 'var(--sp-4)' } }, [
-      el('button.btn.sm', { type: 'button', onclick: () => navigate('simulazioni') },
-        ['← Torna agli interventi']),
-    ]),
   ]);
 }
 

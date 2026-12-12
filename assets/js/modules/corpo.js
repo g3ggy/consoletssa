@@ -610,7 +610,7 @@ export function render() {
   const view = el('div.view', {}, [
     el('div.view-head', {}, [
       el('h2', { text: 'Il corpo del paziente' }),
-      el('p', { text: 'Modello umano reale, non un manichino disegnato. Accendi i livelli per vedere quello che a lezione viene solo raccontato: dove stanno gli organi, dove si irradia il dolore cardiaco, dove compaiono i segni della scarica adrenergica.' }),
+      el('p', { text: 'Accendi i livelli per vedere quello che il manuale descrive a parole: dove stanno gli organi, dove si irradia il dolore cardiaco, dove compaiono i segni della scarica adrenergica.' }),
     ]),
     el('div.grid.g-2', {}, [
       el('div', {}, [

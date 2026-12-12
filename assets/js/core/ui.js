@@ -11,7 +11,10 @@ const PATHS = {
   monitor: '<rect x="2.5" y="4.5" width="19" height="13" rx="2"/><path d="M5.5 11.5h3l1.4-3 2.2 6 1.6-3h3.8"/><path d="M8 21h8"/>',
   sim: '<path d="M12 3v18M3 12h18"/><circle cx="12" cy="12" r="9"/>',
   ripasso: '<rect x="3" y="6" width="14" height="13" rx="2"/><path d="M7 3h11a2 2 0 0 1 2 2v11"/><path d="M7 11h6M7 15h4"/>',
-  progressi: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+  turno: '<path d="M2.5 16.5V7.5a1 1 0 0 1 1-1h11v10"/><path d="M14.5 10h3.6l3.4 3.6v2.9h-2.5"/><path d="M2.5 16.5h3M9.5 16.5h5.5"/><circle cx="7.5" cy="16.5" r="2"/><circle cx="17" cy="16.5" r="2"/><path d="M8.5 9v4M6.5 11h4"/>',
+  manuale: '<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v16H5.5A1.5 1.5 0 0 1 4 18.5zM13 4h5.5A1.5 1.5 0 0 1 20 5.5v13a1.5 1.5 0 0 1-1.5 1.5H13z"/>',
+  esercizi: '<rect x="3" y="6" width="14" height="13" rx="2"/><path d="M7 3h11a2 2 0 0 1 2 2v11"/><path d="M7 11h6M7 15h4"/>',
+  impostazioni: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M19.1 4.9l-1.4 1.4M6.3 17.7l-1.4 1.4"/>',
   moon: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/>',
@@ -154,4 +157,19 @@ export function scoreRing(value, max) {
     <div class="val"><b style="color:${tone}">${value}<span style="opacity:.45">/${max}</span></b>
       <span>${pct}%</span></div>`;
   return wrap;
+}
+
+/* --------------------------- colori dei token ----------------------- */
+/**
+ * Il colore vero di un token, da dare a un canvas.
+ * Con `light-dark()` getPropertyValue('--phos') restituisce la formula,
+ * non il colore, e un canvas non la capisce: tiene il colore di prima
+ * senza dire niente. Una sonda nel documento la fa risolvere al browser.
+ */
+export function coloreDi(token) {
+  const sonda = el('span', { hidden: true, style: { color: `var(${token})` } });
+  document.body.append(sonda);
+  const colore = getComputedStyle(sonda).color;
+  sonda.remove();
+  return colore;
 }

@@ -6,9 +6,7 @@
 
 import { el, mount, $, pick } from '../core/dom.js';
 import { createScope, createBreathScope, RHYTHMS, RHYTHM_KEYS, BREATHS } from '../core/waveform.js';
-import { recordRhythmAnswer, getState } from '../core/store.js';
 import { icon } from '../core/ui.js';
-import { setRibbonRhythm } from '../core/ribbon.js';
 import { foglioEcg12, PATTERN_ECG } from '../core/ecg12.js';
 import {
   battito, frequenzaBattito, allarme, fermaAllarme, allarmeAttivo,
@@ -37,6 +35,9 @@ function ecgCard() {
 
   let current = 'sinusale';
   let quiz = null;   // {key} quando la modalità quiz è attiva
+  /* Il conto del quiz vale per questa visita e basta: non si salva più
+     (specifica del rinnovo, decisione 1b). */
+  let conto = { viste: 0, giuste: 0 };
 
   const buttons = RHYTHM_KEYS.map((k) => el('button.btn.sm', {
     type: 'button', 'data-r': k,
@@ -52,7 +53,6 @@ function ecgCard() {
     current = key;
     const r = RHYTHMS[key];
     scope.setRhythm(key);
-    setRibbonRhythm(key);
     syncButtons(key);
 
     mount(verdict,
@@ -84,11 +84,10 @@ function ecgCard() {
   const quizBar = el('div.quizbar');
 
   function renderQuizIdle() {
-    const { seen, ok } = getState().rhythmQuiz;
     mount(quizBar,
       el('span.q', { text: 'Riconosci il ritmo' }),
       el('span', { class: 'lbl', style: { margin: '0', textTransform: 'none', letterSpacing: '0', fontFamily: 'var(--body)' },
-        text: seen ? `${ok}/${seen} corretti finora` : 'Il monitor mostra un ritmo a caso: dillo tu.' }),
+        text: conto.viste ? `${conto.giuste}/${conto.viste} corretti finora` : 'Il monitor mostra un ritmo a caso: dillo tu.' }),
       el('span.spacer'),
       el('button.btn.sm.pri', { type: 'button', onclick: startQuiz }, [icon('play'), 'Avvia']));
   }
@@ -96,7 +95,6 @@ function ecgCard() {
   function startQuiz() {
     quiz = { key: pick(RHYTHM_KEYS) };
     scope.setRhythm(quiz.key, '#34D399');
-    setRibbonRhythm(quiz.key);
     syncButtons(null);
     mount(verdict, el('p', { text: 'Guarda il tracciato e scegli il ritmo qui sopra.' }));
     teach.textContent = '';
@@ -109,7 +107,7 @@ function ecgCard() {
   function answerQuiz(key) {
     const right = quiz.key;
     const correct = key === right;
-    recordRhythmAnswer(correct, right);
+    conto = { viste: conto.viste + 1, giuste: conto.giuste + (correct ? 1 : 0) };
     const r = RHYTHMS[right];
     quiz = null;
     scope.setRhythm(right);
@@ -121,9 +119,8 @@ function ecgCard() {
     teach.textContent = r.teach;
     decayRange.disabled = !r.shock;
     updateDecay();
-    const { seen, ok } = getState().rhythmQuiz;
     mount(quizBar,
-      el('span.q', { text: `${ok}/${seen} corretti` }),
+      el('span.q', { text: `${conto.giuste}/${conto.viste} corretti` }),
       el('span.spacer'),
       el('button.btn.sm.pri', { type: 'button', onclick: startQuiz }, [icon('refresh'), 'Un altro']));
   }

@@ -10,7 +10,6 @@
 import { el, mount, $, formatSeconds, clamp } from '../core/dom.js';
 import { icon, toast } from '../core/ui.js';
 import { creaLifepak } from '../core/lifepak.js';
-import { setRibbonRhythm } from '../core/ribbon.js';
 import { creaIntervento } from '../core/sim-engine.js';
 import { NOMI_MEMBRO } from '../core/squadra.js';
 import { assettoDaIndirizzo } from '../core/lobby.js';
@@ -148,7 +147,6 @@ function aggiornaMonitor() {
     lp.collega(s.ritmo);
     lp.collegaSpo2(s.fc);
     lp.setMessaggio('');
-    setRibbonRhythm(s.ritmo);
   }
 
   const pa = sim.valore('pa');

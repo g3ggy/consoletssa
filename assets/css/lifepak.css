@@ -175,7 +175,8 @@
 /* riquadro del monitor toccabile (nei dodici scenari a domande) */
 .lp-toccabile { cursor: pointer; position: relative; }
 .lp-toccabile:hover { background: rgba(255, 255, 255, .05); }
-.lp-toccabile:focus-visible { outline: 2px solid var(--phos); outline-offset: -2px; }
+/* di giorno --phos è un verde scuro da carta: sul nero non si vedrebbe */
+.lp-toccabile:focus-visible { outline: 2px solid var(--lp-spo2); outline-offset: -2px; }
 .lp-toccabile .busy {
   position: absolute; left: 6px; right: 6px; bottom: 3px; height: 2px;
   background: #2A3038; border-radius: 2px; overflow: hidden;

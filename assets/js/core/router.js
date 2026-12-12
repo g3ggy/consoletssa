@@ -1,23 +1,35 @@
 /* =====================================================================
    router.js — routing su hash, un modulo alla volta.
-   Ogni modulo espone { render(params) -> Node, destroy?() }.
+   Ogni modulo espone { render(params) -> Node, destroy?(), update?() }.
    Il modulo precedente viene sempre distrutto: niente loop di
    animazione orfani che continuano a girare in sottofondo.
+
+   I rimandi: gli indirizzi vecchi (#/simulazioni, #/progressi) e i nomi
+   delle sezioni (#/bordo) portano a una pagina vera, e l'indirizzo si
+   corregge al posto, senza un passo in più nella cronologia — il tasto
+   indietro non deve rimbalzare sul rimando.
    ===================================================================== */
 
 const routes = new Map();
+const alias = new Map();
 let outlet = null;
 let current = null;      // { name, mod, node }
 let onChange = () => {};
+let iniziale = 'studio';
+let primaVolta = true;
 
 export function defineRoute(name, loader) {
   routes.set(name, loader);
 }
 
+export function defineAlias(da, a) {
+  alias.set(da, a);
+}
+
 export function parseHash(hash = location.hash) {
   const clean = hash.replace(/^#\/?/, '');
   const [name, ...rest] = clean.split('/').filter(Boolean);
-  return { name: name || 'studio', params: rest };
+  return { name: name || iniziale, params: rest };
 }
 
 export const currentRoute = () => parseHash();
@@ -28,9 +40,36 @@ export function navigate(name, ...params) {
   location.hash = target;
 }
 
+function seguiRimando({ name, params }) {
+  if (!alias.has(name)) return { name, params };
+  const vero = alias.get(name);
+  history.replaceState(null, '', `#/${[vero, ...params].join('/')}`);
+  return { name: vero, params };
+}
+
+/* La pagina nuova entra con una dissolvenza breve dove il browser sa
+   farla (View Transitions: Safari 18, Chrome 111, Firefox 144) e al volo
+   dove no. In una scheda nascosta il browser salta la dissolvenza ma
+   esegue lo stesso il cambio: `ready` allora fallisce, e va ignorato. */
+async function sostituisci(node) {
+  const cambia = () => outlet.replaceChildren(node);
+  if (!document.startViewTransition) { cambia(); return; }
+  const transizione = document.startViewTransition(cambia);
+  transizione.ready.catch(() => {});
+  await transizione.updateCallbackDone;
+}
+
+/* Il fuoco va sul contenuto, perché chi naviga da tastiera o col
+   lettore di schermo sappia che la pagina è cambiata. Non al primo
+   caricamento, e non se il modulo ha già messo il fuoco dove serve. */
+function spostaFuoco() {
+  if (!primaVolta && !outlet.contains(document.activeElement)) outlet.focus({ preventScroll: true });
+  primaVolta = false;
+}
+
 async function resolve() {
-  const { name, params } = parseHash();
-  const loader = routes.get(name) || routes.get('studio');
+  const { name, params } = seguiRimando(parseHash());
+  const loader = routes.get(name) || routes.get(iniziale);
   if (!loader) return;
 
   if (current && current.name !== name) {
@@ -47,9 +86,10 @@ async function resolve() {
     }
     const mod = await loader();
     const node = await mod.render(params);
-    outlet.replaceChildren(node);
+    await sostituisci(node);
     outlet.scrollTop = 0;
     window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
+    spostaFuoco();
     current = { name, mod, node };
     onChange(name, params);
   } catch (err) {
@@ -86,9 +126,11 @@ function errorView(name, err) {
   return div;
 }
 
-export function startRouter(outletEl, changeHandler) {
+/** @param {{ iniziale?: string }} opzioni  la pagina di un indirizzo vuoto */
+export function startRouter(outletEl, changeHandler, opzioni = {}) {
   outlet = outletEl;
   onChange = changeHandler || onChange;
+  if (opzioni.iniziale) iniziale = opzioni.iniziale;
   window.addEventListener('hashchange', resolve);
   resolve();
 }

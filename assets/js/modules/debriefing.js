@@ -9,10 +9,8 @@
    ===================================================================== */
 
 import { el, mount, $, formatSeconds, clamp } from '../core/dom.js';
-import { icon, scoreRing } from '../core/ui.js';
+import { icon, scoreRing, coloreDi } from '../core/ui.js';
 import { navigate } from '../core/router.js';
-import { setRibbonRhythm } from '../core/ribbon.js';
-import { saveRun } from '../core/store.js';
 import { daChi } from '../core/anamnesi.js';
 import { DOMANDE } from '../data/domande.js';
 import { nomeClasse } from '../data/classi-patologia.js';
@@ -68,10 +66,10 @@ export function grafico(storico, eventi) {
       c.setTransform(dpr, 0, 0, dpr, 0, 0);
       c.clearRect(0, 0, w, h);
 
-      const stile = getComputedStyle(document.documentElement);
-      const inchiostro = stile.getPropertyValue('--ink-3').trim() || '#7B8D9B';
-      const linea = stile.getPropertyValue('--phos').trim() || '#34D399';
-      const bordo = stile.getPropertyValue('--line').trim() || '#24313B';
+      /* I token sono light-dark(): il canvas vuole il colore risolto */
+      const inchiostro = coloreDi('--ink-3');
+      const linea = coloreDi('--phos');
+      const bordo = coloreDi('--line');
 
       /* Il dominio segue i dati, non il fondo scala: una pressione che
          scende da 96 a 84 su un asse 40-200 sarebbe una riga piatta.
@@ -187,7 +185,6 @@ function sezioneTempoButtato(p) {
         el('b', { text: `Andava ${v.invece.label}. ` }),
         v.invece.perche,
       ]) : null,
-      v.fonte ? el('small.deb-fonte', { text: v.fonte }) : null,
     ].filter(Boolean)))),
   ]);
 }
@@ -201,7 +198,6 @@ function sezioneInversioni(p) {
     el('h3', { text: p.inversioni.length === 1 ? 'Un passo saltato' : `${p.inversioni.length} passi saltati` }),
     el('ul.deb-elenco', {}, p.inversioni.map((x) => el('li', {}, [
       el('span', { text: x.perche }),
-      el('small.deb-fonte', { text: x.fonte }),
     ]))),
   ]);
 }
@@ -233,7 +229,6 @@ function sezioneBombola(p) {
       text: `Bombola da ${b.litri} litri a ${b.bar} bar: ${b.contenuto} litri. `
         + 'Il conto è volume per atmosfere, e l\'autonomia è i litri diviso il flusso.',
     }),
-    el('small.deb-fonte', { text: 'Bolognin :3372-3395' }),
   ]);
 }
 
@@ -279,20 +274,6 @@ export function mostraDebriefing(sim, n) {
   const p = sim.chiudi();
   const caso = sim.caso;
   n?.mon?.lp?.distruggi();
-  setRibbonRhythm('sinusale');
-
-  saveRun({
-    id: caso.id,
-    titolo: caso.titolo,
-    tipo: caso.tipo,
-    score: Math.round(p.punti),
-    max: p.max,
-    seconds: p.secondi,
-    errori: [
-      ...p.necessarie.filter((r) => !r.fatta).map((r) => r.id),
-      ...p.dannose.map((r) => r.id),
-    ],
-  });
 
   const esito = ESITO_TESTO[p.esitoPaziente];
   const eventi = sim.diario.filter((r) => r.tipo === 'evento' || r.tipo === 'allarme');
@@ -314,7 +295,7 @@ export function mostraDebriefing(sim, n) {
         el('div.row', { style: { marginTop: '14px' } }, [
           el('button.btn.pri', { type: 'button', onclick: () => navigate('intervento', caso.id) },
             [icon('refresh'), 'Ripeti']),
-          el('button.btn', { type: 'button', onclick: () => navigate('simulazioni') }, ['Altri scenari']),
+          el('button.btn', { type: 'button', onclick: () => navigate('turno') }, ['Torna al turno']),
         ]),
       ]),
     ]),

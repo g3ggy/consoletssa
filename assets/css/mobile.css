@@ -1,9 +1,11 @@
 /* =====================================================================
-   MOBILE — adattamenti per telefono.
+   MOBILE — adattamenti dei moduli per il telefono.
    Va caricato per ultimo: contiene solo scostamenti dalle regole base.
    Il pubblico principale legge da telefono, quindi qui si guarda a tre
    cose: bersagli grandi da toccare, niente gesti rubati allo scorrimento
    della pagina, e il monitor del paziente sempre sott'occhio.
+   La barra in basso, la testata e le sottovoci stanno in app.css, col
+   resto del guscio.
    ===================================================================== */
 
 /* ------------------- comportamento del tocco (tutti) ---------------- */
@@ -21,10 +23,15 @@ button, a, input, select, textarea, .chip, .opt, .vit, .sq, summary {
      Il `max` tiene il disegno dove il font è già più grande. */
   input, textarea, select { font-size: max(16px, 1em); }
 
-  .btn { min-height: 42px; }
-  .btn.sm { min-height: 36px; }
-  .chip { min-height: 36px; padding: 8px 14px; }
-  .iconbtn { min-height: 40px; min-width: 40px; }
+  /* 44 punti: la misura di un polpastrello (WCAG 2.5.5, guida
+     form-factor-adaptation). I bottoni piccoli restano un po' sotto
+     perché stanno in righe dove 44 li manderebbe a capo. */
+  .btn { min-height: 44px; }
+  .btn.sm { min-height: 40px; }
+  .chip { min-height: 40px; padding: 8px 14px; }
+  .iconbtn { min-height: 44px; min-width: 44px; }
+  .segmentato label, .sottonav a { min-height: 44px; }
+  .kbd { display: none; }
   .opt { padding: 14px 16px 14px 46px; }
   .sq { padding: 12px 14px; }
   .toc a { padding: 10px 9px; }
@@ -32,26 +39,15 @@ button, a, input, select, textarea, .chip, .opt, .vit, .sq, summary {
 }
 
 @media (max-width: 900px) {
-  /* ------------------------------ guscio --------------------------- */
-  :root { --fs-2xl: 28px; --fs-xl: 23px; --fs-lg: 19px; }
+  /* i titoli un gradino più piccoli: su 390 punti un 32 va a capo subito */
+  :root { --fs-2xl: 1.75rem; --fs-xl: 1.4375rem; --fs-lg: 1.1875rem; }
 
-  .outlet { padding: var(--sp-4) var(--sp-3) 104px; }
   .view-head { margin-bottom: var(--sp-4); }
-  .view-head p { font-size: var(--fs-sm); }
-
-  /* la barra in basso resta leggibile anche con la tacca */
-  .rail-nav { padding: 5px 4px; }
-  .navlink { min-height: 46px; }
-
-  .card { padding: var(--sp-4); border-radius: var(--r-md); }
+  .card { padding: var(--sp-4); }
   .card.tight { padding: var(--sp-3); }
 
   /* ------------------------------ studio --------------------------- */
-  .study-bar { top: 44px; padding: var(--sp-3); }
-  .study-bar .prog { min-width: 110px; }
-  .prose { font-size: 16.5px; max-width: none; }
-  .prose h2 { scroll-margin-top: 108px; }
-  .prose h3 { scroll-margin-top: 108px; }
+  .prose h2, .prose h3 { scroll-margin-top: 108px; }
   .prose table { min-width: 380px; font-size: var(--fs-sm); }
   .chapter-nav { flex-direction: column; }
 
@@ -112,23 +108,11 @@ button, a, input, select, textarea, .chip, .opt, .vit, .sq, summary {
   /* ------------------------------ ripasso -------------------------- */
   .fcard { padding: var(--sp-5) var(--sp-4); min-height: 200px; }
   .fcard .q { font-size: var(--fs-md); }
-  .grade { grid-template-columns: 1fr; }
-
-  /* ----------------------------- progressi ------------------------- */
-  .stats { grid-template-columns: 1fr 1fr; }
-  .stat { padding: var(--sp-3); }
-  .stat .v { font-size: 25px; }
-
-  /* ------------------------------ ricerca -------------------------- */
-  .palette-back { padding: 6vh var(--sp-3) var(--sp-3); }
-  .palette { max-height: 80vh; }
 }
 
 /* schermi molto stretti (iPhone SE e simili) */
 @media (max-width: 380px) {
   .vitals { grid-template-columns: repeat(2, 1fr); }
-  .stats { grid-template-columns: 1fr; }
-  .navlink { font-size: 9.5px; }
 }
 
 /* telefono in orizzontale: poca altezza, si recupera spazio */
