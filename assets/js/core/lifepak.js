@@ -13,6 +13,9 @@
      questo che una pressione "vecchia" si riconosce a colpo d'occhio;
    · quando un valore esce dai limiti il riquadro va in allarme.
 
+   Cosa scrivere in ogni riquadro lo decide `valori-monitor.js`, che è
+   puro e collaudato; questo file lo disegna, lo fa scorrere e suonare.
+
    Non è un simulatore del dispositivo: è una riproduzione didattica
    dell'aspetto e delle logiche di lettura.
    ===================================================================== */
@@ -21,6 +24,7 @@ import { el, $, formatSeconds } from './dom.js';
 import { createScope, createPlethScope } from './waveform.js';
 import { battito, allarme, fermaAllarme, nibpConclusa, setMuto, conferma } from './suoni.js';
 import { getState } from './store.js';
+import { leggiMonitor, LIMITI_MONITOR, TRATTINI } from './valori-monitor.js';
 
 /* Colori del dispositivo: ogni parametro ha il colore della sua traccia. */
 export const LP_COLORI = {
@@ -29,23 +33,15 @@ export const LP_COLORI = {
   nibp: '#FFFFFF',
 };
 
-/* Tre riquadri, non cinque: il LIFEPAK vero ha anche CO2 e temperatura,
-   ma qui nessuno le misura col monitor — la capnografia non c'è e la
-   temperatura si prende col timpanico, e finisce nelle tessere sotto.
-   Due riquadri fermi a trattini insegnavano solo a non guardarli. */
-const LIMITI = {
-  hr: [50, 150],
-  spo2: [90, 100],
-  nibp: [90, 160],
-};
-
-const trattini = '- - -';
+/* I limiti d'allarme, i trattini e il modo di scrivere un valore stanno
+   in `valori-monitor.js`: la striscia del telefono li copia da lì, e i
+   due schermi non possono dire due numeri diversi. */
 
 /* Un riquadro parametro come sul dispositivo: nome e unità in alto, la
    campanella dell'allarme a sinistra, il numero grande, i limiti a
    destra. La campanella barrata significa allarme silenziato. */
 function riquadro(chiave, etichetta, unita) {
-  const valore = el('span.lp-num', { text: trattini });
+  const valore = el('span.lp-num', { text: TRATTINI });
   const extra = el('span.lp-extra');
   const ora = el('span.lp-ora');
   const campana = el('span.lp-campana', { text: '🔔' });
@@ -59,8 +55,8 @@ function riquadro(chiave, etichetta, unita) {
       campana,
       valore,
       el('div.lp-limiti', {}, [
-        el('span', { text: String(LIMITI[chiave]?.[1] ?? '') }),
-        el('span', { text: String(LIMITI[chiave]?.[0] ?? '') }),
+        el('span', { text: String(LIMITI_MONITOR[chiave]?.[1] ?? '') }),
+        el('span', { text: String(LIMITI_MONITOR[chiave]?.[0] ?? '') }),
       ]),
     ]),
     el('div.lp-piede', {}, [extra, ora]),
@@ -112,6 +108,9 @@ export function creaLifepak(opzioni = {}) {
   let collegato = false;
   let spo2Corrente = 100;
   let inAllarme = false;
+  /* Quello che lo schermo ha scritto l'ultima volta: la striscia del
+     telefono lo legge da qui, scarti compresi. */
+  let ultime = leggiMonitor();
 
   /* Su un paziente vero nessun numero resta identico: la frequenza
      ballonzola di un paio di battiti, la saturazione di un punto. Se
@@ -152,25 +151,15 @@ export function creaLifepak(opzioni = {}) {
   sincronizzaTastoAudio();
 
   /* --------------------------- aggiornamento ------------------------ */
-  function fuoriLimiti(chiave, v) {
-    const l = LIMITI[chiave];
-    if (!l || typeof v !== 'number' || Number.isNaN(v)) return false;
-    return v < l[0] || v > l[1];
-  }
-
-  function scriviRiquadro(r, chiave, valore, { extra, ora, attivo } = {}) {
-    const noto = valore !== undefined && valore !== null && valore !== '';
-    const testo = noto ? String(valore) : trattini;
-    /* "assente", "non rilevabile", "gasping": un valore a parole non sta
-       nello spazio di un numero a tre cifre, quindi il riquadro cambia
-       corpo invece di sbordare. */
-    r.box.dataset.lungo = testo.length > 12 ? '2' : (testo.length > 6 ? '1' : '0');
-    r.valore.textContent = testo;
-    r.extra.textContent = extra || '';
-    r.ora.textContent = ora || '';
-    r.box.classList.toggle('lp-spento', !attivo || !noto);
-    const num = parseFloat(String(valore));
-    r.box.classList.toggle('lp-allarmato', noto && attivo && fuoriLimiti(chiave, num));
+  /* Cosa scrivere lo decide `leggiMonitor`; qui lo si mette sullo
+     schermo e basta. */
+  function scriviRiquadro(r, v, { extra = '', ora = '' } = {}) {
+    r.box.dataset.lungo = v.lungo;
+    r.valore.textContent = v.testo;
+    r.extra.textContent = extra;
+    r.ora.textContent = ora;
+    r.box.classList.toggle('lp-spento', v.spento);
+    r.box.classList.toggle('lp-allarmato', v.allarmato);
   }
 
   return {
@@ -232,19 +221,13 @@ export function creaLifepak(opzioni = {}) {
     aggiorna(d) {
       orologio.textContent = d.orologio || formatSeconds(d.t || 0);
       if (typeof d.spo2 === 'number') spo2Corrente = d.spo2;
-      scriviRiquadro(hr, 'hr', conScarto('hr', d.hr), { attivo: collegato });
-      scriviRiquadro(spo2, 'spo2', conScarto('spo2', d.spo2), { attivo: Boolean(plethScope) });
-      /* Sul dispositivo la sistolica è grande e la diastolica sta sotto:
-         "92/56" su una riga sola non ci sta e veniva tagliato. */
-      const [sist, dia] = String(d.pa || '').split('/');
-      const media = (sist && dia)
-        ? Math.round((Number(sist) + 2 * Number(dia)) / 3)
-        : null;
-      scriviRiquadro(nibp, 'nibp', d.pa ? sist : undefined, {
-        attivo: Boolean(d.pa),
-        ora: d.paOra || '',
-        extra: dia ? `${dia}${media ? `   (${media})` : ''}` : '',
-      });
+      ultime = leggiMonitor(
+        { hr: conScarto('hr', d.hr), spo2: conScarto('spo2', d.spo2), pa: d.pa, paOra: d.paOra },
+        { collegato, saturimetro: Boolean(plethScope) },
+      );
+      scriviRiquadro(hr, ultime.hr);
+      scriviRiquadro(spo2, ultime.spo2);
+      scriviRiquadro(nibp, ultime.nibp, { extra: ultime.nibp.extra, ora: ultime.nibp.ora });
       if (d.ritmo) this.setRitmo(d.ritmo, Number(d.hr) || undefined);
 
       /* l'allarme sonoro segue quello visivo: parte quando un riquadro
@@ -253,6 +236,10 @@ export function creaLifepak(opzioni = {}) {
       if (allarmato && !inAllarme) { inAllarme = true; allarme('alta'); }
       else if (!allarmato && inAllarme) { inAllarme = false; fermaAllarme(); }
     },
+
+    /** Quello che lo schermo ha scritto l'ultima volta (`leggiMonitor`):
+        la striscia del telefono copia questi, non i valori del motore. */
+    letture() { return ultime; },
 
     /** Da chiamare quando la misurazione della pressione si conclude. */
     segnalaNibp() { nibpConclusa(); },

@@ -232,3 +232,54 @@ test('nessun foglio di stile contiene una recinzione di codice', () => {
     assert.ok(!css(f).includes('```'), `${f} contiene una recinzione di codice`);
   }
 });
+
+test('sul telefono il monitor è una striscia incollata in testa', () => {
+  /* Fino alla 2.0.0 sul telefono il LIFEPAK e le sette tessere stavano
+     in cima alla colonna: quattrocentosettanta punti prima della scena,
+     e appena scorrevi per leggere il diario i numeri sparivano. Sopra gli
+     820 il pannello intero sta di lato e la striscia non serve. */
+  const testo = css('intervento-fogli.css');
+  assert.match(testo, /\.int-striscia\s*\{[^}]*display:\s*none/, 'la striscia deve partire nascosta');
+  const telefono = blocchiMedia(testo).filter((b) => /max-width:\s*819px/.test(b.condizione));
+  assert.ok(telefono.some((b) => /\.int-striscia\s*\{[^}]*position:\s*sticky/.test(b.corpo)),
+    'sotto gli 820 la striscia non resta incollata in testa');
+});
+
+test('i fogli dell\'intervento sono dialoghi veri, che tengono ferma la pagina', () => {
+  /* Le domande bloccanti stavano nel flusso della pagina con
+     role="alertdialog": chi aveva scorso altrove non le vedeva, e intanto
+     ogni gesto veniva rifiutato con «Prima rispondi». Un <dialog> aperto
+     con showModal() sale sopra tutto e rende inerte il resto; la classe
+     .foglio porta le due regole che tengono ferma la pagina sotto (le
+     controlla il test del foglio delle impostazioni). Ruoli e aria-modal
+     scritti a mano sono un errore con il dialog nativo (guida dialog). */
+  const js = readFileSync(new URL('../assets/js/modules/intervento-fogli.js', import.meta.url), 'utf8');
+  assert.match(js, /el\('dialog\.foglio\.int-foglio'/, 'il foglio bloccante non è un <dialog class="foglio">');
+  assert.match(js, /el\('dialog\.foglio\.mon-foglio'/, 'il foglio del monitor non è un <dialog class="foglio">');
+  assert.match(js, /\.showModal\(\)/, 'i fogli non si aprono come modali');
+  assert.doesNotMatch(js, /role:\s*'(alert)?dialog'|aria-modal/, 'ruoli scritti a mano su un dialog nativo');
+});
+
+test('sul telefono il pannello del monitor lascia il posto alla striscia', () => {
+  /* Il pannello è uno solo: dagli 820 in su sta di lato, sotto si
+     sposta nel foglio quando tocchi la striscia. Se restasse anche nella
+     colonna, sul telefono tornerebbero i quattrocentosettanta punti di
+     monitor in cima alla pagina. */
+  const testo = css('intervento.css');
+  const stretti = blocchiMedia(testo).filter((b) => /max-width:\s*819px/.test(b.condizione));
+  assert.ok(stretti.some((b) => /\.int-monitor\s*\{[^}]*display:\s*none/.test(b.corpo)),
+    'sotto gli 820 il pannello del monitor resta anche nella colonna');
+});
+
+test('sotto i 600 il cartellino è un bottone in testa all\'intervento', () => {
+  /* La cornice del Toughpad è quadrata: su 390 punti sono trecentotrenta
+     punti di altezza per mostrare un bottone. Sotto i 600 resta solo il
+     bottone, in testa alla pagina accanto al codice; sopra, la cornice. */
+  const testo = css('intervento.css');
+  assert.match(testo, /\.int-cartellino\s*\{[^}]*display:\s*none/, 'il bottone deve partire nascosto');
+  const stretti = blocchiMedia(testo).filter((b) => /max-width:\s*599px/.test(b.condizione));
+  assert.ok(stretti.some((b) => /\.int-cartellino\s*\{[^}]*display:\s*inline-flex/.test(b.corpo)),
+    'sotto i 600 il bottone del cartellino non compare');
+  assert.ok(stretti.some((b) => /\.tablet-box\s*\{[^}]*display:\s*none/.test(b.corpo)),
+    'sotto i 600 la cornice del tablet resta nella scena');
+});

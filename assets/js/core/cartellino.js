@@ -12,6 +12,8 @@
    dentro la cornice, il cartellino non si mostra: c'è il bottone che lo
    apre a schermo pieno, col giudizio di sintesi sopra. Un foglio
    tagliato in un buco di trecento punti sembra rotto, non piccolo.
+   Nell'intervento, sotto i 600 punti, la cornice non c'è proprio: c'è
+   `bottoneCartellino` in testa alla pagina.
    ===================================================================== */
 
 import { el } from './dom.js';
@@ -92,7 +94,7 @@ export function cartellino(caso, opzioni = {}) {
 function dentroIlTablet(caso, c, foglio) {
   const apri = el('button.tablet-apri', {
     type: 'button',
-    onclick: () => apriASchermoPieno(caso),
+    onclick: () => apriCartellino(caso),
   }, [
     el(`span.crt-pieno.crt-codice.crt-${c.criticita}`, { text: c.sintesi }),
     el('span', { text: 'Apri il cartellino' }),
@@ -116,7 +118,7 @@ function dentroIlTablet(caso, c, foglio) {
    foglio fino a lui — in fondo, sul telefono si atterrava sulle note
    dello SCENARIO invece che sul giudizio di sintesi. Un tocco fuori dal
    foglio chiude, come si appoggia il tablet. */
-function apriASchermoPieno(caso) {
+export function apriCartellino(caso) {
   const dialogo = el('dialog.foglio.tablet-foglio', { 'aria-label': 'Cartellino della Centrale' }, [
     el('div.foglio-azioni', {}, [
       el('button.btn', { type: 'button', onclick: () => dialogo.close() }, ['Chiudi']),
@@ -139,6 +141,17 @@ function apriASchermoPieno(caso) {
   });
   document.body.append(dialogo);
   dialogo.showModal();
+}
+
+/** Il cartellino come bottone, per dove la cornice non ci sta: sotto i
+    600 punti, in testa all'intervento. Porta il giudizio di sintesi
+    colorato, che è la prima cosa che si legge. */
+export function bottoneCartellino(caso) {
+  const c = cartellinoDi(caso);
+  return el('button.btn.sm.crt-bottone', { type: 'button', onclick: () => apriCartellino(caso) }, [
+    el(`span.crt-pieno.crt-${c.criticita}`, { text: c.sintesi }),
+    'Cartellino',
+  ]);
 }
 
 /** Solo la fascia colorata del codice, per intestazioni e riepiloghi. */

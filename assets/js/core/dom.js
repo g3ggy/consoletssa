@@ -33,6 +33,16 @@ export function mount(host, ...children) {
   return host;
 }
 
+/** Chiama `fn` appena `nodo` è nella pagina. Il router monta la vista
+    dopo `render`, e con la View Transition anche un fotogramma più
+    tardi: un <dialog> aperto prima non si può aprire (`showModal` vuole
+    un elemento nel documento). setTimeout e non requestAnimationFrame,
+    che Chrome congela nelle schede in secondo piano. */
+export function quandoInPagina(nodo, fn, tentativi = 50) {
+  if (nodo.isConnected) { fn(); return; }
+  if (tentativi > 0) setTimeout(() => quandoInPagina(nodo, fn, tentativi - 1), 60);
+}
+
 export function on(target, type, handler, opts) {
   target.addEventListener(type, handler, opts);
   return () => target.removeEventListener(type, handler, opts);

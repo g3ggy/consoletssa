@@ -122,6 +122,8 @@
 .crt-V { background: #2E7D32; color: #FFFFFF; }
 .crt-B { background: #FFFFFF; color: #1B1E22; box-shadow: inset 0 0 0 1px #B7C4D2; }
 .crt-badge { font-weight: 700; }
+/* il codice dentro il bottone del cartellino, nell'intervento sul telefono */
+.crt-bottone .crt-pieno { padding: 1px 6px; border-radius: 3px; font-size: var(--fs-xs); }
 
 @media (max-width: 560px) {
   .crt-riga { grid-template-columns: 1fr; gap: 0; }

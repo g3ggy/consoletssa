@@ -75,6 +75,11 @@ export function toast(title, message = '', kind = '') {
     toastHost = el('div.toasts', { role: 'status', 'aria-live': 'polite' });
     document.body.append(toastHost);
   }
+  /* Sotto un <dialog> modale la pagina è inerte e velata: un avviso
+     scritto lì non lo vede nessuno. Il contenitore va dentro il foglio
+     aperto, e torna nella pagina quando non ce n'è. */
+  const sopra = [...document.querySelectorAll('dialog:modal')].pop() || document.body;
+  if (toastHost.parentNode !== sopra) sopra.append(toastHost);
   const node = el(`div.toast${kind ? ` ${kind}` : ''}`, {}, [
     el('b', { text: title }),
     message ? el('span', { text: message }) : null,

@@ -6,7 +6,7 @@
   display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap;
   margin-bottom: var(--sp-3);
 }
-.int-top h2 { margin: 2px 0 0; }
+.int-top h1 { font-size: var(--fs-xl); margin: 2px 0 0; }
 
 /* --------------------------- barra del tempo ----------------------- */
 .tempo { display: flex; align-items: center; gap: var(--sp-3); margin-bottom: var(--sp-4); }
@@ -142,13 +142,6 @@
 .riga.giudizio .seg { color: var(--amber); }
 .riga.sospetto .txt { color: var(--ink-3); font-style: italic; }
 
-/* ----------------------------- decisione --------------------------- */
-.decisione {
-  border: 1px solid var(--amber); background: var(--amber-soft);
-  border-radius: var(--r-md); padding: var(--sp-4); margin-top: var(--sp-4);
-}
-.decisione h3 { margin: 2px 0 var(--sp-3); }
-
 /* ------------------------------ palette ---------------------------- */
 .palette-apri {
   width: 100%; justify-content: center; margin-top: var(--sp-4);
@@ -263,11 +256,24 @@
   .int-lato { display: contents; }
   .int-scena { order: 1; }
   .int-lato .card.tight { order: 2; }
+  /* il pannello del monitor è nella striscia e nel suo foglio */
+  .int-monitor { display: none; }
   /* Più su, sul telefono, `.vit .ref` sparisce: qui invece la tessera
      non ancora rilevata ci scrive il gesto da fare, e su un telefono è
      l'unico punto dove si legge — il `title` al tocco non compare mai.
      Il selettore più specifico rivince. */
   .rilevazioni .vit .ref { display: block; font-size: 8.5px; }
+}
+
+/* Il cartellino: sotto i 600 punti la cornice quadrata del Toughpad
+   prende trecentotrenta punti di altezza per mostrare un bottone, e al
+   suo posto c'è il bottone in testa, accanto al codice. */
+.int-cartellino { display: none; }
+@media (max-width: 599px) {
+  .int-cartellino { display: inline-flex; }
+  .int-scena .tablet-box { display: none; }
+  /* senza la cornice la scena è la prima cosa della scheda */
+  .int-scena .obs { margin-top: 0; }
 }
 
 @media (max-width: 900px) {

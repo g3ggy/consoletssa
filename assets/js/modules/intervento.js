@@ -5,9 +5,14 @@
    decide sim-engine.js. Questo modulo disegna il diario, il monitor, la
    squadra e la palette delle azioni. La schermata di fine intervento
    sta in debriefing.js.
+
+   Sul telefono il monitor è una striscia in testa (core/striscia-
+   monitor.js) che apre il LIFEPAK intero in un foglio; le domande che
+   bloccano il gesto successivo stanno in un foglio modale. Tutti e due
+   in intervento-fogli.js.
    ===================================================================== */
 
-import { el, mount, $, formatSeconds, clamp } from '../core/dom.js';
+import { el, mount, $, formatSeconds, clamp, quandoInPagina } from '../core/dom.js';
 import { icon, toast } from '../core/ui.js';
 import { creaLifepak } from '../core/lifepak.js';
 import { creaIntervento } from '../core/sim-engine.js';
@@ -17,7 +22,12 @@ import { TIPO_CASO } from '../data/scenari.js';
 import { AZIONI } from '../data/azioni.js';
 import { costruisciTabs, costruisciLista } from './intervento-palette.js';
 import { CASI, CASI_INDICE } from '../data/casi.js';
-import { cartellino, badgeCriticita } from '../core/cartellino.js';
+import { cartellino, badgeCriticita, bottoneCartellino } from '../core/cartellino.js';
+import { statoPaziente } from '../core/valori-monitor.js';
+import { creaStriscia } from '../core/striscia-monitor.js';
+import {
+  creaFoglioBloccante, creaFoglioMonitor, contenutoImpressione, contenutoDecisione,
+} from './intervento-fogli.js';
 import { foglioEcg12 } from '../core/ecg12.js';
 import { mostraDebriefing as disegnaDebriefing, ICONA_RIGA } from './debriefing.js';
 import { GRUPPI_CLASSI, nomeClasse } from '../data/classi-patologia.js';
@@ -114,6 +124,7 @@ function costruisciMonitor() {
   const lp = creaLifepak({ energia: 200 });
   const griglia = el('div.vitals.rilevazioni');
   const cronometro = el('b', { text: '0s' });
+  const statoBox = el('span');
 
   const pannello = el('div.pannello-monitor', {}, [
     lp.schermo,
@@ -121,11 +132,11 @@ function costruisciMonitor() {
     el('div.pmon-foot', {}, [
       el('span', {}, [document.createTextNode('sul posto da '), cronometro]),
       el('span', { style: { flex: '1' } }),
-      el('span', { id: 'int-stato-paziente' }),
+      statoBox,
     ]),
   ]);
 
-  return { pannello, lp, griglia, cronometro, precedenti: {}, letturaVista: {} };
+  return { pannello, lp, griglia, cronometro, statoBox, precedenti: {}, letturaVista: {} };
 }
 
 /* La riga piccola della tessera. Finché il numero non c'è dice il
@@ -161,13 +172,20 @@ function aggiornaMonitor() {
     ritmo: s.ritmo,
   });
 
+  /* La striscia del telefono copia quello che il LIFEPAK ha appena
+     scritto, scarti compresi: i due non devono mai dire numeri diversi. */
+  const stato = statoPaziente(s);
+  n.striscia.aggiorna(lp.letture(), { tempo: formatSeconds(sim.t), stato });
+
   /* Quello che cambia lampeggia: è così che si vede l'effetto
      dell'ossigeno o della posizione, senza doverlo scrivere. */
   ['fc', 'spo2', 'pa'].forEach((k) => {
     const ora = sim.valore(k);
     const prima = n.mon.precedenti[k];
     if (ora !== undefined && prima !== undefined && ora !== prima) {
-      lp.evidenzia(k === 'fc' ? 'hr' : (k === 'pa' ? 'nibp' : k));
+      const chiave = k === 'fc' ? 'hr' : (k === 'pa' ? 'nibp' : k);
+      lp.evidenzia(chiave);
+      n.striscia.evidenzia(chiave);
     }
     if (k === 'pa' && ora !== undefined && prima === undefined) lp.segnalaNibp();
     n.mon.precedenti[k] = ora;
@@ -216,14 +234,8 @@ function aggiornaMonitor() {
     ]);
   }));
 
-  const box = $('#int-stato-paziente', n.mon.pannello);
-  if (box) {
-    const testo = s.esito === 'morto' ? 'deceduto'
-      : s.tag.includes('arresto') ? 'in arresto'
-        : `coscienza ${s.coscienza}`;
-    box.textContent = testo;
-    box.style.color = s.esito === 'morto' || s.tag.includes('arresto') ? 'var(--cri)' : 'var(--ink-3)';
-  }
+  n.mon.statoBox.textContent = stato.testo;
+  n.mon.statoBox.style.color = stato.critico ? 'var(--cri)' : 'var(--ink-3)';
 }
 
 /* ============================== SQUADRA ============================= */
@@ -296,66 +308,41 @@ function aggiornaDiario() {
   n.diarioBox.scrollTop = n.diarioBox.scrollHeight;
 }
 
-/* La prima impressione, una volta sola dopo il colpo d'occhio. Non tutte
-   e diciassette le classi: le quattro o cinque che il caso dichiara
-   plausibili, più «non lo so» che è sempre in fondo e non è un ripiego —
-   davanti a certi pazienti è la sola risposta onesta. */
-function aggiornaPrimaImpressione() {
+/* ============================ FOGLI BLOCCANTI ======================== */
+/* Le domande che il motore aspetta prima di accettare un altro gesto.
+   Prima una decisione, se c'è: nasce da qualcosa che sta succedendo.
+   Poi la prima impressione, che il caso chiede una volta sola dopo il
+   colpo d'occhio: non tutte e diciassette le classi, le quattro o cinque
+   plausibili più «non lo so», che davanti a certi pazienti è la sola
+   risposta onesta. */
+function aggiornaBloccanti() {
+  const d = sim.decisionePendente;
+  if (d) {
+    // la palette si toglie di mezzo: deve vedersi quello che succede
+    if (paletteAperta) n.chiudiPalette?.();
+    n.bloccante.mostra(d, () => contenutoDecisione({
+      decisione: d,
+      esame: modalitaEsame,
+      onRisposta: (idx) => { sim.rispondiDecisione(idx); aggiornaTutto(); },
+      quandoChiuso: n.bloccante.quandoChiuso,
+    }));
+    return;
+  }
   const p = sim.primaImpressione;
-  if (!p) { n.impressione.hidden = true; mount(n.impressione); return; }
-
-  n.impressione.hidden = false;
-  const opzioni = el('div.opts', {}, p.opzioni.map((codice) => {
-    const b = el('button.opt', { type: 'button' }, [nomeClasse(codice)]);
-    b.addEventListener('click', () => {
-      sim.dichiaraSospetto(codice);
-      aggiornaTutto();
-    });
-    return b;
-  }));
-
-  mount(n.impressione,
-    el('p.step-num', { style: { margin: '0' }, text: 'Prima di toccarlo' }),
-    el('h3', { text: 'Cosa pensi che sia?' }),
-    el('p.impressione-nota', { text: 'Si cambia quando vuoi, mentre raccogli.' }),
-    opzioni);
-  n.impressione.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  if (p) {
+    n.bloccante.mostra(p, () => contenutoImpressione({
+      caso: sim.caso,
+      opzioni: p.opzioni,
+      onScelta: (codice) => { sim.dichiaraSospetto(codice); aggiornaTutto(); },
+    }));
+    return;
+  }
+  n.bloccante.chiudi();
 }
 
-/* ============================= DECISIONE ============================ */
-function aggiornaDecisione() {
-  const d = sim.decisionePendente;
-  if (!d) { n.decisione.hidden = true; mount(n.decisione); return; }
-
-  n.decisione.hidden = false;
-  // se sta succedendo qualcosa, la palette si toglie di mezzo: la carta
-  // della decisione deve essere la cosa che vedi
-  if (paletteAperta) n.chiudiPalette?.();
-  n.decisione.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  const opzioni = el('div.opts');
-  const nodi = d.opzioni.map((o, idx) => {
-    const b = el('button.opt', { type: 'button', 'data-key': String.fromCharCode(65 + idx) }, [o.t]);
-    b.addEventListener('click', () => {
-      if (opzioni.dataset.done) return;
-      opzioni.dataset.done = '1';
-      if (!modalitaEsame) {
-        nodi.forEach((x, j) => {
-          x.classList.add(d.opzioni[j].ok ? 'good' : 'bad');
-          if (d.opzioni[j].w) x.append(el('span.why', { text: d.opzioni[j].w }));
-        });
-      } else {
-        b.classList.add('chosen');
-      }
-      setTimeout(() => { sim.rispondiDecisione(idx); aggiornaTutto(); }, modalitaEsame ? 200 : 1400);
-    });
-    opzioni.append(b);
-    return b;
-  });
-
-  mount(n.decisione,
-    el('p.step-num', { style: { margin: '0' }, text: 'Succede adesso' }),
-    el('h3', { text: d.domanda }),
-    opzioni);
+function chiudiFogli() {
+  n?.bloccante?.chiudi();
+  n?.monitorFoglio?.chiudi();
 }
 
 /* ============================== PALETTE ============================= */
@@ -449,13 +436,12 @@ function aggiornaTutto() {
   aggiornaSquadra();
   aggiornaSospetto();
   aggiornaDiario();
-  aggiornaPrimaImpressione();
-  aggiornaDecisione();
+  aggiornaBloccanti();
   aggiornaPalette();
   aggiornaTempo();
   aggiornaEcg();
 
-  if (sim.stato.esito === 'morto') disegnaDebriefing(sim, n);
+  if (sim.stato.esito === 'morto') { chiudiFogli(); disegnaDebriefing(sim, n); }
 }
 
 /* =============================== VISTA ============================== */
@@ -485,12 +471,17 @@ export function render(params) {
   ]);
   const diario = el('div.diario', { role: 'log', 'aria-live': 'polite', 'aria-relevant': 'additions' });
   const diarioBox = el('div.diario-box', {}, [diario]);
-  const decisione = el('div.decisione.step', { hidden: true, role: 'alertdialog', 'aria-live': 'assertive' });
-  /* Riusa le classi della decisione: stesso peso visivo, e nessuno stile
-     nuovo da scrivere. */
-  const impressione = el('div.impressione.decisione.step', {
-    hidden: true, role: 'alertdialog', 'aria-live': 'assertive',
-  });
+  /* Il pannello del monitor è uno solo. Dagli 820 punti in su sta qui,
+     nella colonna di lato; sul telefono questo posto sparisce, in testa
+     c'è la striscia, e toccandola il pannello si sposta nel foglio. */
+  const postoMonitor = el('div.int-monitor', {}, [mon.pannello]);
+  const monitorFoglio = creaFoglioMonitor({ pannello: mon.pannello, posto: postoMonitor });
+  const striscia = creaStriscia({ onApri: () => monitorFoglio.apri() });
+  const bloccante = creaFoglioBloccante();
+  /* Sotto i 600 punti la cornice del Toughpad non c'è: il cartellino è
+     questo bottone, accanto al codice. */
+  const bottoneCrt = bottoneCartellino(caso);
+  bottoneCrt.classList.add('int-cartellino');
   const ecgBox = el('div', { hidden: true });
   /* Sopra la barra delle categorie: sul telefono resta a portata di
      pollice. `type="search"` dà la crocetta di sistema per svuotarla,
@@ -553,12 +544,15 @@ export function render(params) {
   $('.palette-chiudi', paletteBox).addEventListener('click', () => togglePalette(false));
 
   const vista = el('div.view.intervento', {}, [
+    striscia.nodo,
+
     el('div.int-top', {}, [
       el('div', {}, [
         el('p.step-num', { style: { margin: '0' }, text: TIPO_CASO[caso.tipo] || caso.tipo }),
-        el('h2', { text: caso.titolo }),
+        el('h1', { text: caso.titolo }),
       ]),
       badgeCriticita(caso),
+      bottoneCrt,
       el('span.spacer'),
       consegna,
     ]),
@@ -575,25 +569,29 @@ export function render(params) {
           el('div.box', {}, [el('p.lbl', { text: 'La scena' }), el('p', { text: caso.scena.testo })]),
           el('div.box', {}, [el('p.lbl', { text: 'Colpo d\'occhio' }), el('p', { text: caso.colpoOcchio.testo })]),
         ]),
-        impressione,
-        decisione,
         ecgBox,
         el('p.lbl', { style: { marginTop: '18px' }, text: 'Diario dell\'intervento' }),
         diarioBox,
         apriPalette,
       ]),
       el('div.int-lato', {}, [
-        mon.pannello,
+        postoMonitor,
         el('div.card.tight', {}, [el('p.lbl', { text: 'Squadra' }), squadra]),
         el('div.card.tight', {}, [boxSospetto]),
       ]),
     ]),
     paletteBox,
+    bloccante.nodo,
+    monitorFoglio.nodo,
   ]);
 
   // Esc chiude il pannello delle azioni
   const suTasto = (e) => {
-    if (e.key === 'Escape' && paletteAperta) { e.preventDefault(); togglePalette(false); }
+    /* Con un foglio aperto Esc è suo: la palette dietro resta com'è. */
+    if (e.key === 'Escape' && paletteAperta && !document.querySelector('dialog[open]')) {
+      e.preventDefault();
+      togglePalette(false);
+    }
   };
   document.addEventListener('keydown', suTasto);
   chiusure.push(() => document.removeEventListener('keydown', suTasto));
@@ -601,7 +599,7 @@ export function render(params) {
   mount(radice, vista);
 
   n = {
-    radice, mon, squadra, diario, diarioBox, decisione, impressione,
+    radice, mon, squadra, diario, diarioBox, striscia, bloccante, monitorFoglio,
     sospetto: { box: boxSospetto, sel: selSospetto, quando: quandoSospetto },
     paletteTabs, paletteLista, ricercaInput, tempoBarra, tempoTacche, tempoTxt, ecg: ecgBox,
     chiudiPalette: () => togglePalette(false),
@@ -612,12 +610,15 @@ export function render(params) {
   famigliaAperta = null;
   membroFamiglia = 'tu';
   ricercaTesto = '';
-  setTimeout(() => { aggiornaTutto(); }, 0);
+  /* Il foglio della prima impressione si apre al primo aggiornamento, e
+     un <dialog> si apre solo se è già nella pagina. */
+  quandoInPagina(radice, aggiornaTutto);
 
   return radice;
 }
 
 export function destroy() {
+  chiudiFogli();
   chiusure.forEach((fn) => fn());
   chiusure = [];
   n?.mon?.lp?.distruggi();

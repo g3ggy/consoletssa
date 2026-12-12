@@ -8,7 +8,7 @@
    Per pubblicare una nuova versione basta cambiare CACHE.
    ===================================================================== */
 
-const CACHE = 'consoletssa-2.0.0';
+const CACHE = 'consoletssa-2.1.0';
 
 const PRECACHE = [
   './',
@@ -24,6 +24,7 @@ const PRECACHE = [
   './assets/css/turno.css',
   './assets/css/lifepak.css',
   './assets/css/intervento.css',
+  './assets/css/intervento-fogli.css',
   './assets/css/mobile.css',
   './assets/js/main.js',
   './assets/js/versione.js',
@@ -54,9 +55,11 @@ const PRECACHE = [
   './assets/js/core/sintesi.js',
   './assets/js/core/sim-engine.js',
   './assets/js/core/squadra.js',
+  './assets/js/core/striscia-monitor.js',
   './assets/js/core/store.js',
   './assets/js/core/suoni.js',
   './assets/js/core/tema.js',
+  './assets/js/core/valori-monitor.js',
   './assets/js/core/ui.js',
   './assets/js/core/waveform.js',
   './assets/js/data/anatomy.js',
@@ -78,6 +81,7 @@ const PRECACHE = [
   './assets/js/modules/codici.js',
   './assets/js/modules/corpo.js',
   './assets/js/modules/debriefing.js',
+  './assets/js/modules/intervento-fogli.js',
   './assets/js/modules/intervento-palette.js',
   './assets/js/modules/intervento.js',
   './assets/js/modules/monitor.js',

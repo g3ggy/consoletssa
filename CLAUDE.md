@@ -68,6 +68,8 @@ assets/js/
     dom.js  ui.js     el() / $() e i mattoncini dell'interfaccia
     waveform.js       canvas che scorrono (ECG, pleth, respiro) + createCanvasHost
     lifepak.js        schermo del LIFEPAK 15: 3 riquadri, tracciati, allarmi
+    valori-monitor.js cosa scrive lo schermo: trattini, limiti, la PA spezzata. Pura
+    striscia-monitor.js  il monitor in una riga, in testa all'intervento sul telefono
     suoni.js          sintesi Web Audio dei toni del monitor (IEC 60601-1-8)
     ecg12.js          12 derivazioni su carta millimetrata, stampabile
     cartellino.js     il cartellino di CO118 col giudizio di sintesi, dentro il tablet
@@ -105,11 +107,12 @@ assets/js/
     simulazioni.js    la lobby: per ora è la pagina del Turno (#/turno)
     scenari.js        il banco a domande, in una pagina sua
     intervento-palette.js  la palette delle azioni, staccata da intervento.js
+    intervento-fogli.js    il foglio bloccante e quello del monitor (<dialog>)
 tests/                node --test, solo logica pura (niente DOM)
 vendor/               three.js r160 + GLTFLoader, copiati dentro
 content/manuale.md    il manuale che il modulo Studio legge
 assets/css/           un foglio per sezione: manuale bordo esercizi debriefing turno,
-                      più lifepak e intervento; mobile.css tiene solo il tocco
+                      più lifepak, intervento e intervento-fogli; mobile.css il tocco
 ```
 
 Due motori di simulazione convivono:
@@ -466,6 +469,31 @@ ricarica-e-svuota-cache, ma la cura è bumpare sempre tutti e tre i punti.
 - **`.dbox > .t`, non `.dbox .t`**: i tempi della linea del tempo negli
   scenari sono `span.t`, e il selettore discendente li faceva diventare
   titoli.
+- **Il pannello del monitor nell'intervento è uno solo, e si sposta.**
+  Dagli 820 punti in su sta in `.int-monitor`, nella colonna di lato;
+  sul telefono quel posto è nascosto, e toccando la striscia il pannello
+  entra nel foglio del monitor e torna al suo posto alla chiusura (in
+  qualunque modo si chiuda). Non va clonato: i canvas e il loro
+  `createCanvasHost` sono legati a quei nodi.
+- **La striscia copia il LIFEPAK, non il motore.** Legge `lp.letture()`,
+  che sono i valori già passati per lo scarto di visualizzazione: se
+  leggesse `sim.valore()` direbbe 112 mentre il monitor aperto dice 114.
+  Cosa scrivere in un riquadro lo decide `core/valori-monitor.js`.
+- **Il foglio bloccante non si chiude finché non rispondi**, e non basta
+  `closedby="none"`: Safari non lo conosce. Il `cancel` è intercettato,
+  e se il browser lo chiude lo stesso (il gesto indietro di Android) si
+  riapre; a risposta già data, chiuderlo vale come «Continua».
+- **Il fatto che fa nascere una decisione sta nel titolo del foglio**
+  (`decisione.evento.testo`): il diario, dove è scritto, sta sotto il
+  velo, e «Cosa fai?» da solo non dice davanti a cosa.
+- **Sotto un `<dialog>` modale un avviso non si vede.** `toast()` mette
+  il suo contenitore dentro il foglio aperto, se c'è: senza, il «Non
+  ora» di una tessera toccata nel foglio del monitor finiva sotto il velo.
+- **Un `<dialog>` si apre solo se è nella pagina**, e il router monta la
+  vista dopo `render` — con la View Transition anche un fotogramma dopo.
+  Il primo aggiornamento dell'intervento passa da `quandoInPagina`.
+- **Niente gesto dal bordo per aprire il monitor**: su iPhone il
+  trascinamento dal bordo sinistro è l'«indietro» di Safari.
 
 ## Cosa resta da fare
 
@@ -599,9 +627,17 @@ scostamenti trovati provando:
 - `docs/superpowers/plans/2026-12-12-guscio-e-faccia.md`
 - `docs/superpowers/plans/2026-12-12-moduli-faccia-nuova.md`
 
-Prossimo: la fase 3, l'intervento da telefono (foglio bloccante, striscia
-del monitor). Il primo dei tre difetti di agosto — il cartellino monco
-nella cornice — è già sistemato nella fase 2.
+**Fatta la fase 3 (12 dicembre 2026): è la 2.1.0, non ancora
+pubblicata.** L'intervento da telefono: le domande bloccanti in un
+foglio modale che sale dal basso, il monitor in una striscia incollata in
+testa che apre il LIFEPAK intero, il cartellino a bottone sotto i 600
+punti. Con questa sono chiusi tutti e tre i difetti di agosto. Piano, con
+gli scostamenti:
+
+- `docs/superpowers/plans/2026-12-12-intervento-da-telefono.md`
+
+Prossimo: la fase 4, il turno — ha bisogno di una specifica sua prima
+del piano (lo dice la specifica del rinnovo).
 
 **Da far decidere all'autore** (lasciato com'era): sul LIFEPAK di Bordo la
 fibrillazione e l'asistolia mostrano la frequenza a trattini e non fanno
