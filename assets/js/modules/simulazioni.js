@@ -14,7 +14,7 @@ import { el, mount } from '../core/dom.js';
 import { navigate } from '../core/router.js';
 import { getState, update } from '../core/store.js';
 import { CASI } from '../data/casi.js';
-import { SCENARI, DIFFICOLTA } from '../data/scenari.js';
+import { SCENARI, DIFFICOLTA, TIPO_CASO } from '../data/scenari.js';
 import {
   ASSETTO_INIZIALE, normalizzaAssetto, casiAmmessi, estrai, assettoInIndirizzo,
 } from '../core/lobby.js';
@@ -102,7 +102,7 @@ function rigaAssetto() {
 
   return el('section.card.tight.lob-riga', {}, [
     el('span', { text: riassunto }),
-    el('button.btn.sm', { type: 'button', onclick: () => { assettoAperto = true; aggiorna(); } }, ['modifica']),
+    el('button.btn.sm', { type: 'button', onclick: () => { assettoAperto = true; aggiorna(); } }, ['Modifica']),
   ]);
 }
 
@@ -117,7 +117,6 @@ function bloccoScenario() {
 
   const corpo = modo === 'casuale'
     ? el('div.lob-dado', {}, [
-      el('span.lob-dado-icona', { text: '🎲', 'aria-hidden': 'true' }),
       ammessi.length
         ? el('p', {}, [
           'Non sai cosa ti aspetta.',
@@ -135,7 +134,7 @@ function bloccoScenario() {
         el('b', { text: c.titolo }),
         el('span', { text: c.dispatch.testo }),
         el('div.row', { style: { marginTop: '8px' } }, [
-          el('span.badge.b-no', { text: c.tipo }),
+          el('span.badge.b-no', { text: TIPO_CASO[c.tipo] || c.tipo }),
           el('span.badge.b-no', { text: DIFFICOLTA[c.difficolta].label }),
         ]),
       ]))
@@ -143,7 +142,7 @@ function bloccoScenario() {
 
   return el('section.card.lob-sez', {}, [
     el('p.lbl', { style: { margin: '0 0 10px' }, text: '2 · Scenario' }),
-    el('div.lob-chips', {}, [chip('casuale', '🎲 Casuale'), chip('scelta', 'Scelgo io')]),
+    el('div.lob-chips', {}, [chip('casuale', 'Casuale'), chip('scelta', 'Scelgo io')]),
     corpo,
   ]);
 }
@@ -162,7 +161,7 @@ function bottonePartenza() {
     type: 'button',
     disabled: spento || undefined,
     onclick: () => parti(estrai(CASI, assetto)),
-  }, [modo === 'scelta' ? 'Scegli uno scenario qui sopra' : 'IN PARTENZA']);
+  }, [modo === 'scelta' ? 'Scegli uno scenario qui sopra' : 'In partenza']);
 }
 
 /* ============================== il residuo ========================= */
@@ -175,7 +174,7 @@ function rigaScenari() {
     type: 'button', onclick: () => navigate('scenari'),
   }, [
     el('b', { text: 'Scenari a domande' }),
-    el('span', { text: `${SCENARI.length} rimasti — il banco vecchio a otto passi` }),
+    el('span', { text: `${SCENARI.length} casi da risolvere un passo alla volta, con le domande` }),
     el('span.lob-freccia', { text: '›', 'aria-hidden': 'true' }),
   ]);
 }
@@ -200,7 +199,7 @@ export function render() {
 
   const vista = el('div.view', {}, [
     el('div.view-head', {}, [
-      el('h2', { text: 'Turno' }),
+      el('h1', { text: 'Turno' }),
       el('p', { text: 'Scegli con che equipaggio esci e aspetta la chiamata: quale arriva non lo decidi tu. Un intervento per volta, dalla chiamata al ragguaglio, e alla fine il debriefing dice dove hai sbagliato e perché.' }),
     ]),
     corpo,

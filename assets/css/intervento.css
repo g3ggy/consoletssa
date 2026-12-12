@@ -1,5 +1,5 @@
 /* =====================================================================
-   INTERVENTO — diario, palette delle azioni, squadra, debriefing
+   INTERVENTO — monitor a tessere, diario, palette delle azioni, squadra
    ===================================================================== */
 
 .int-top {
@@ -25,7 +25,7 @@
   background: var(--amber); border-radius: 2px; pointer-events: auto;
 }
 .tempo-barra .tacche i.rossa { background: var(--cri); }
-.tempo-txt { font-family: var(--mono); font-size: var(--fs-xs); color: var(--ink-3); white-space: nowrap; }
+.tempo-txt { font-size: var(--fs-xs); color: var(--ink-3); white-space: nowrap; }
 .tempo-txt b { color: var(--phos); font-size: var(--fs-base); }
 
 /* ------------------------------ colonne ---------------------------- */
@@ -54,14 +54,63 @@
   padding: 7px 10px; border: 1px solid var(--line); border-radius: var(--r-md);
   background: var(--surface-2); font-size: var(--fs-sm);
 }
-.membro b { font-family: var(--disp); text-transform: uppercase; letter-spacing: .08em; font-size: var(--fs-sm); }
+.membro b { font-size: var(--fs-sm); font-weight: 650; }
 .membro span { color: var(--ink-3); font-size: var(--fs-xs); }
 .membro.occupato { border-color: var(--amber); }
-.membro.occupato span { color: var(--amber); font-family: var(--mono); }
+.membro.occupato span { color: var(--amber); }
 
 /* parametro rilevato ma vecchio */
 .vit.vecchia .v { color: var(--ink-3); opacity: .55; }
 .vit.vecchia .ref { color: var(--amber); }
+
+/* ------------------- le tessere dei parametri e il piede ------------- */
+/* Servono all'intervento e agli scenari a domande. Le tessere toccabili
+   rilevano un parametro e stanno sempre dentro `.rilevazioni`
+   (lifepak.css), sotto lo schermo del LIFEPAK: la superficie è quella
+   della pagina, chiara di giorno e scura di notte. Il piede (`.pmon-foot`)
+   porta cronometro e punti. */
+.vitals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); }
+.vit {
+  position: relative; padding: 9px 8px 10px; text-align: left; cursor: pointer;
+  background: var(--surface-2); border: 0; transition: background .14s var(--ease);
+}
+.vit:hover { background: var(--surface-3); }
+.vit .k { display: flex; gap: 4px; align-items: center; font-size: var(--fs-xs); font-weight: 600; color: var(--ink-3); }
+.vit .v { margin-top: 2px; font-size: 22px; font-weight: 650; line-height: 1.15; color: var(--ink-3); }
+.vit .u { margin-left: 3px; font-size: 10px; color: var(--ink-3); }
+.vit .ref { margin-top: 1px; font-size: 10px; color: var(--ink-3); }
+.vit.on .v { color: var(--ink); }
+.vit.warn .v { color: var(--amber); }
+.vit.alarm .v { color: var(--cri); }
+.vit.alarm::after {
+  content: ''; position: absolute; inset: 0; border: 1px solid var(--cri);
+  pointer-events: none; animation: alarmpulse 1.6s infinite;
+}
+@keyframes alarmpulse { 0%, 100% { opacity: .85; } 50% { opacity: .25; } }
+.vit .busy {
+  position: absolute; left: 8px; right: 8px; bottom: 5px; height: 2px;
+  background: var(--line); overflow: hidden; border-radius: 2px;
+}
+.vit .busy i { display: block; height: 100%; background: var(--phos); width: 0; }
+
+.pmon-foot {
+  display: flex; gap: var(--sp-3); align-items: center; flex-wrap: wrap;
+  padding: 9px 12px; border-top: 1px solid var(--line);
+  font-size: var(--fs-xs); color: var(--ink-3);
+}
+.pmon-foot b { color: var(--phos); font-size: var(--fs-base); }
+.pmon-foot .over b { color: var(--cri); }
+
+@media (max-width: 900px) {
+  .vit { padding: 7px 7px 8px; }
+  .vit .v { font-size: 19px; }
+  .vit .ref { display: none; }
+  .pmon-foot { padding: 7px 10px; }
+}
+/* schermi molto stretti (iPhone SE e simili) */
+@media (max-width: 380px) {
+  .vitals { grid-template-columns: repeat(2, 1fr); }
+}
 
 /* ------------------------------- diario ---------------------------- */
 .diario-box {
@@ -75,8 +124,8 @@
   display: grid; grid-template-columns: 46px 16px 1fr; gap: var(--sp-2);
   align-items: start; font-size: var(--fs-sm); line-height: 1.45;
 }
-.riga .ora { font-family: var(--mono); font-size: var(--fs-xs); color: var(--ink-3); padding-top: 2px; }
-.riga .seg { font-family: var(--mono); color: var(--ink-3); text-align: center; }
+.riga .ora { font-size: var(--fs-xs); color: var(--ink-3); padding-top: 2px; }
+.riga .seg { color: var(--ink-3); text-align: center; }
 .riga .txt { color: var(--ink-2); }
 .riga.azione .txt { color: var(--ink); }
 .riga.azione .seg { color: var(--phos); }
@@ -98,7 +147,7 @@
   border: 1px solid var(--amber); background: var(--amber-soft);
   border-radius: var(--r-md); padding: var(--sp-4); margin-top: var(--sp-4);
 }
-.decisione h3 { margin: 2px 0 var(--sp-3); text-transform: none; }
+.decisione h3 { margin: 2px 0 var(--sp-3); }
 
 /* ------------------------------ palette ---------------------------- */
 .palette-apri {
@@ -163,11 +212,10 @@
   display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
   background: var(--surface-2); border: 1px solid var(--line); color: var(--ink-2);
   padding: 7px 12px; border-radius: var(--r-full); cursor: pointer;
-  font-family: var(--disp); font-size: var(--fs-sm); font-weight: 600;
-  letter-spacing: .06em; text-transform: uppercase;
+  font-size: var(--fs-sm); font-weight: 600;
 }
 .pcat i {
-  font-style: normal; font-family: var(--mono); font-size: 10px;
+  font-style: normal; font-size: 11px;
   background: var(--surface-3); color: var(--ink-3);
   padding: 1px 5px; border-radius: var(--r-full);
   /* Il numero di azioni rimaste cambia mentre giochi: da 8 a 7, da 10 a
@@ -200,51 +248,14 @@
 .az-testo .pal-cat {
   display: inline-block; margin: 0 7px 0 0; padding: 1px 7px;
   border-radius: var(--r-full); background: var(--surface-3); color: var(--ink-3);
-  font-family: var(--mono); font-size: var(--fs-xs);
-  text-transform: uppercase; letter-spacing: .04em; vertical-align: middle;
+  font-size: var(--fs-xs); vertical-align: middle;
 }
-.az-meta { font-family: var(--mono); font-size: var(--fs-xs); color: var(--ink-3); }
+.az-meta { font-size: var(--fs-xs); color: var(--ink-3); }
 .az-btn { grid-column: 1 / -1; display: flex; gap: 6px; flex-wrap: wrap; }
 @media (min-width: 720px) {
   .pal-riga { grid-template-columns: 1fr auto auto; }
   .az-btn { grid-column: auto; }
 }
-
-/* ---------------------------- debriefing --------------------------- */
-.debrief .dbox { margin-top: var(--sp-3); }
-
-.pagella { display: grid; gap: 2px; }
-.pagella .voce {
-  display: grid; grid-template-columns: 14px 1fr auto; gap: var(--sp-3);
-  align-items: start; padding: 9px 0; border-bottom: 1px solid var(--line-2);
-}
-.pagella .voce:last-child { border-bottom: 0; }
-.pagella .m { width: 11px; height: 11px; border-radius: 50%; margin-top: 4px; background: var(--surface-3); border: 2px solid var(--line); }
-.pagella .voce.ok .m { background: var(--phos); border-color: var(--phos); }
-.pagella .voce.tardi .m { background: var(--amber); border-color: var(--amber); }
-.pagella .voce.no .m { background: var(--cri); border-color: var(--cri); }
-.pagella .l b { display: block; font-size: var(--fs-base); font-weight: 600; }
-.pagella .l span { color: var(--ink-3); font-size: var(--fs-sm); }
-.pagella .p { font-family: var(--mono); font-size: var(--fs-sm); color: var(--ink-3); }
-
-/* --------------------------- grafici ------------------------------- */
-.grafico { display: grid; gap: var(--sp-4); }
-.gserie { display: grid; gap: 5px; }
-.glegenda {
-  display: flex; align-items: baseline; gap: var(--sp-3); flex-wrap: wrap;
-  font-size: var(--fs-sm);
-}
-.glegenda b { font-family: var(--disp); text-transform: uppercase; letter-spacing: .07em; }
-.glegenda span { color: var(--ink-3); font-size: var(--fs-xs); }
-.glegenda .gvalore { margin-left: auto; font-family: var(--mono); color: var(--phos); }
-.gcanvas {
-  width: 100%; height: 92px; display: block; cursor: crosshair;
-  background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-md);
-}
-.gtabella summary { cursor: pointer; color: var(--ink-3); font-size: var(--fs-sm); }
-.gtabella table { border-collapse: collapse; width: 100%; margin-top: var(--sp-2); font-size: var(--fs-sm); }
-.gtabella th, .gtabella td { text-align: left; padding: 5px 9px; border-bottom: 1px solid var(--line-2); }
-.gtabella th { font-family: var(--mono); font-size: var(--fs-xs); text-transform: uppercase; color: var(--ink-3); }
 
 /* ------------------------------ telefono --------------------------- */
 @media (max-width: 819px) {
@@ -252,16 +263,10 @@
   .int-lato { display: contents; }
   .int-scena { order: 1; }
   .int-lato .card.tight { order: 2; }
-  .pmon {
-    order: -1; position: sticky; top: 44px; z-index: 14;
-    box-shadow: 0 10px 20px -14px rgba(0, 0, 0, .7);
-  }
-  .pmon canvas { height: 48px; }
-  /* mobile.css nasconde `.vit .ref` per il monitor vecchio (a parità di
-     specificità vince perché carica dopo): qui la tessera non ancora
-     rilevata ci scrive il gesto da fare, e su un telefono è l'unico
-     punto dove si legge — il `title` al tocco non compare mai. Un
-     selettore più specifico rivince senza toccare quel file. */
+  /* Più su, sul telefono, `.vit .ref` sparisce: qui invece la tessera
+     non ancora rilevata ci scrive il gesto da fare, e su un telefono è
+     l'unico punto dove si legge — il `title` al tocco non compare mai.
+     Il selettore più specifico rivince. */
   .rilevazioni .vit .ref { display: block; font-size: 8.5px; }
 }
 
@@ -291,7 +296,7 @@
 
 /* --- anamnesi nella palette --- */
 .anam-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
-.anam-head > span { font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-3); }
+.anam-head > span { font-size: var(--fs-sm); color: var(--ink-3); }
 .anam-chi { display: flex; gap: 6px; flex-wrap: wrap; }
 .anam-p {
   padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line);
@@ -320,51 +325,14 @@
   100% { color: var(--ink); }
 }
 
-/* --- il conto del tempo dall'esordio --- */
-.tempi { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); }
-.tempi > div { background: var(--surface-2); padding: 12px 10px; text-align: center; }
-.tempi b { display: block; font-size: 22px; font-family: var(--mono); color: var(--ink-2); }
-.tempi span { display: block; margin-top: 4px; font-size: 12px; line-height: 1.3; color: var(--ink-3); }
-.tempi .forte b { color: var(--amber); }
-
-/* --- il ragguaglio a confronto --- */
-.rag-conf { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
-.rag-conf .lbl {
-  font-size: 12px; letter-spacing: .08em; text-transform: uppercase;
-  color: var(--ink-3); margin-bottom: 10px;
-}
-.rag-voce { display: flex; align-items: flex-start; gap: 10px; padding: 5px 0; color: var(--ink-3); }
-.rag-voce .m {
-  flex: 0 0 auto; width: 8px; height: 8px; margin-top: 6px;
-  border-radius: 50%; background: var(--amber);
-}
-.rag-voce.tua { color: var(--ink-2); }
-.rag-voce.tua .m { background: var(--phos); }
-
-@media (max-width: 700px) {
-  .tempi { grid-template-columns: 1fr; }
-  .tempi > div { display: flex; align-items: baseline; gap: 10px; text-align: left; }
-  .tempi b { font-size: 18px; }
-}
-
 /* ----------------------------- sospetto ---------------------------- */
 /* Il sospetto: una riga sola, che su un telefono è tutto lo spazio che
    c'è. Il prefisso `sospetto-` perché i nomi generici collidono fra
    moduli, e questa lezione è già stata pagata. */
 .sospetto-box { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; }
-.sospetto-eti { font-size: .8rem; opacity: .7; text-transform: uppercase; letter-spacing: .04em; }
+.sospetto-eti { font-size: var(--fs-sm); color: var(--ink-3); }
 .sospetto-sel { flex: 1 1 12rem; min-width: 0; }
 .sospetto-quando { font-size: .8rem; opacity: .6; }
-
-/* ------------------- debriefing: le due sezioni nuove --------------- */
-/* Eredita il riquadro da `.dbox`: qui c'è solo quello che serve
-   all'elenco del tempo buttato, che ha tre righe per voce. */
-.deb-sez h3 { margin: 0 0 6px; font-size: var(--fs-md); }
-.deb-sez .deb-nota { margin: 0 0 10px; color: var(--ink-2); }
-.deb-elenco { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
-.deb-elenco li { display: grid; gap: 2px; }
-.deb-elenco b { color: var(--amber); }
-.deb-elenco span { color: var(--ink-2); }
 
 /* ---------------------- i presidi con la misura ---------------------
    `.az-testo span` è a blocchi: quello che sta nella riga della palette
@@ -385,7 +353,7 @@
   font-size: var(--fs-sm);
   line-height: 1.4;
 }
-.pal-come small { display: block; margin-top: 2px; font-family: var(--mono); font-size: var(--fs-xs); opacity: .8; }
+.pal-come small { display: block; margin-top: 2px; font-size: var(--fs-xs); opacity: .8; }
 
 .pal-scelte { display: flex; flex-wrap: wrap; gap: 6px; }
 
@@ -397,7 +365,7 @@
   font: inherit; cursor: pointer;
 }
 .pal-mis b { font-weight: 600; font-size: var(--fs-sm); }
-.pal-mis span { font-family: var(--mono); font-size: var(--fs-xs); color: var(--ink-3); }
+.pal-mis span { font-size: var(--fs-xs); color: var(--ink-3); }
 .pal-mis:active { transform: scale(.98); }
 
 .pal-colore {
@@ -405,11 +373,3 @@
   border: 1px solid rgba(0, 0, 0, .35);
   flex: 0 0 auto;
 }
-
-/* L'alternativa dentro il tempo buttato: è la riga che insegna, quindi
-   si stacca dal perché invece di confondersi con lui. */
-.deb-invece {
-  display: block; margin-top: 4px; padding-left: 8px;
-  border-left: 2px solid var(--phos); color: var(--ink-2);
-}
-.deb-invece b { color: var(--phos); }

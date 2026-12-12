@@ -1,0 +1,253 @@
+/* =====================================================================
+   BORDO — gli strumenti veri: il tablet e il cartellino, il LIFEPAK,
+   il foglio dei codici.
+   ===================================================================== */
+
+/* ============================== codici ============================== */
+.cod { max-width: 760px; }
+
+/* La barra resta in alto mentre si scorre l'elenco: la casella di
+   ricerca è il comando della pagina, e sul telefono l'elenco è lungo. */
+.cod-barra {
+  position: sticky; /* Qualche pixel PIÙ in alto della testata: su iPhone con tacca, in modalità
+     app, a volte sta un filo sotto e fra le due si vedrebbero scorrere le
+     righe. Così scivola sotto la testata (z-index più alto, 25) e non si vede. */
+  top: calc(48px + env(safe-area-inset-top, 0px)); z-index: 5;
+  display: grid; gap: var(--sp-3);
+  margin: 0 calc(-1 * var(--sp-2)); padding: var(--sp-2);
+  background: var(--bg);
+}
+
+/* le sezioni del foglio: una fila che sul telefono scorre di lato */
+.cod-scorri { display: flex; gap: 8px; overflow-x: auto; padding: 4px; } /* quanto l'outline-offset del fuoco, se no lo taglia */
+.cod-filtro {
+  flex: none; position: relative; display: inline-flex; align-items: center;
+  min-height: 40px; padding: 8px 14px; border-radius: 10px;
+  border: 1px solid var(--line-forte); background: var(--surface); color: var(--ink);
+  font-size: var(--fs-sm); font-weight: 600; cursor: pointer;
+}
+.cod-filtro input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+.cod-filtro:has(:checked) { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.cod-filtro:has(:focus-visible) { outline: 2px solid var(--blue); outline-offset: 2px; }
+
+/* La dissolvenza ai bordi dice che la fila continua (guida
+   scrollability-affordance-hints). Le animazioni legate allo
+   scorrimento sono «newly available»: dove mancano la fila scorre lo
+   stesso, senza dissolvenza — ed è l'ultima voce tagliata a dirlo. */
+@property --cod-fade-inizio { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --cod-fade-fine { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@supports (animation-timeline: scroll()) {
+  .cod-scorri {
+    --cod-fade: 2.5rem;
+    scroll-padding-inline: var(--cod-fade);
+    mask:
+      linear-gradient(black, black) no-clip subtract,
+      linear-gradient(to right, black, transparent) 0 0 / var(--cod-fade-inizio) 100% no-repeat no-clip,
+      linear-gradient(to right, transparent, black) 100% 0 / var(--cod-fade-fine) 100% no-repeat no-clip;
+    animation: cod-apri-inizio linear both, cod-chiudi-fine linear both;
+    animation-timeline: scroll(self inline);
+    animation-range: 0 var(--cod-fade), calc(100% - var(--cod-fade)) 100%;
+  }
+}
+@keyframes cod-apri-inizio { to { --cod-fade-inizio: var(--cod-fade); } }
+@keyframes cod-chiudi-fine { from { --cod-fade-fine: var(--cod-fade); } }
+
+.cod-conto { margin: var(--sp-2) 0; font-size: var(--fs-sm); color: var(--ink-3); }
+.cod-elenco {
+  list-style: none; margin: 0; padding: 0;
+  background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden;
+}
+.cod-riga { display: grid; grid-template-columns: 5.4em minmax(0, 1fr); gap: 14px; padding: 12px 16px; }
+.cod-riga + .cod-riga { border-top: 1px solid var(--line-2); }
+.cod-codice { font-weight: 700; color: var(--blue); }
+.cod-testo { display: grid; gap: 2px; min-width: 0; }
+.cod-nome { font-size: 1rem; line-height: 1.3; }
+.cod-sotto { font-size: var(--fs-sm); color: var(--ink-3); }
+.cod-nota { font-size: var(--fs-sm); color: var(--amber); }
+.cod-vuoto { padding: var(--sp-4); color: var(--ink-3); }
+
+@media (max-width: 900px) {
+  .cod-barra { top: calc(40px + env(safe-area-inset-top, 0px)); }
+}
+
+/* =====================================================================
+   IL CARTELLINO DI CO118 — la replica dello schermo del Toughbook,
+   ricalcata sulle foto: la barra in alto, l'ente, le sezioni grigie
+   centrate, il giudizio di sintesi in tre caselle con la criticità
+   piena. I colori sono quelli dell'applicazione vera, non i token: è
+   uno schermo, e resta uguale di giorno e di notte.
+   ===================================================================== */
+.cartellino {
+  background: #FFFFFF; color: #1B2A38;
+  border: 2px solid #E8721F; border-radius: 6px; overflow: hidden;
+  font-family: var(--body); font-size: 13px; line-height: 1.35;
+}
+.crt-top {
+  display: flex; align-items: center; gap: 8px;
+  padding: 7px 10px; background: #F4F6F9; border-bottom: 1px solid #D5DCE4;
+}
+.crt-marchio, .crt-pagina { color: #1F5FA8; font-weight: 700; }
+.crt-pagina { margin-left: auto; font-size: 12px; }
+.crt-ente {
+  display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  margin: 8px 8px 0; padding: 6px 10px; background: #E9EDF2;
+}
+.crt-croce { position: relative; width: 24px; height: 24px; flex: none; }
+.crt-croce::before, .crt-croce::after { content: ''; position: absolute; }
+.crt-croce::before { left: 8px; top: 0; width: 8px; height: 24px; background: #1F5FA8; }
+.crt-croce::after { top: 8px; left: 0; width: 24px; height: 8px; background: #C8202F; }
+.crt-ares { color: #1F5FA8; font-size: 17px; line-height: 1; }
+.crt-co { color: #33475C; font-size: 12px; }
+.crt-sezione {
+  margin: 8px 8px 0; padding: 5px; text-align: center;
+  background: #DCE3EA; border: 1px solid #C6D2DE; color: #1B2A38; font-size: 15px;
+}
+.crt-corpo { display: grid; margin: 0 8px 8px; border: 1px solid #DCE4EC; border-top: 0; }
+.crt-riga {
+  display: grid; grid-template-columns: 11.5em minmax(0, 1fr); gap: 8px;
+  align-items: baseline; padding: 4px 8px;
+}
+.crt-lab { color: #33475C; font-size: 12px; }
+.crt-val { color: #16222E; font-size: 12.5px; overflow-wrap: anywhere; }
+.crt-sintesi { align-items: center; background: #EEF2F6; }
+.crt-tre { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; text-align: center; }
+.crt-casella { display: grid; gap: 2px; }
+
+/* la criticità piena: il colore porta la lettera, non la sostituisce */
+.crt-pieno { display: inline-block; padding: 1px 8px; font-weight: 700; text-align: center; }
+.crt-casella .crt-pieno { display: block; }
+.crt-codice { display: block; justify-self: start; min-width: 9em; letter-spacing: .04em; }
+.crt-R { background: #C8202F; color: #FFFFFF; }
+.crt-G { background: #F2D21B; color: #1B1E22; }
+.crt-V { background: #2E7D32; color: #FFFFFF; }
+.crt-B { background: #FFFFFF; color: #1B1E22; box-shadow: inset 0 0 0 1px #B7C4D2; }
+.crt-badge { font-weight: 700; }
+
+@media (max-width: 560px) {
+  .crt-riga { grid-template-columns: 1fr; gap: 0; }
+  .crt-tre { gap: 4px; }
+}
+
+/* =====================================================================
+   IL TABLET DI BORDO — il cartellino dentro il Toughpad
+   ===================================================================== */
+/* La cornice è un WebP col buco trasparente: il cartellino sta DIETRO,
+   così i bordi arrotondati e le ombre della scocca gli passano sopra.
+   Le quattro percentuali sono misurate sul file, e `tests/stili.test.mjs`
+   le presidia. */
+.tablet { position: relative; width: 100%; max-width: 720px; margin: 0 auto; aspect-ratio: 1 / 1; }
+.tablet-schermo {
+  position: absolute;
+  left: 10.84%; top: 25.59%; width: 78.13%; height: 49.12%;
+  overflow: auto; background: #FFFFFF;
+}
+.tablet-schermo .cartellino { border: 0; border-radius: 0; min-height: 100%; }
+.tablet-scocca { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.tablet-apri { display: none; }
+
+/* il cartellino a schermo pieno: un <dialog> (app.css, `.foglio`) più largo */
+.tablet-foglio { width: min(40rem, calc(100% - 16px)); padding: var(--sp-3); }
+/* «Chiudi» sta in cima al foglio (vedi apriASchermoPieno); a destra come
+   ogni .foglio-azioni, per questo il margine va sotto. */
+.tablet-foglio .foglio-azioni { margin-bottom: var(--sp-3); }
+
+@media (max-width: 819px) {
+  /* Dentro la cornice, su un telefono, il cartellino sarebbe un
+     francobollo tagliato: chi lo guarda pensa che sia rotto. Lì dentro
+     c'è solo il bottone che lo apre, col giudizio di sintesi sopra — la
+     prima cosa che si legge. */
+  .tablet-schermo { overflow: hidden; background: #E9EDF2; }
+  .tablet-schermo .cartellino { visibility: hidden; }
+  .tablet-apri {
+    position: absolute; inset: 0;
+    display: grid; place-content: center; justify-items: center; gap: 10px;
+    width: 100%; padding: var(--sp-3); border: 0;
+    background: #E9EDF2; color: #1F5FA8; cursor: pointer;
+    font: inherit; font-size: 1rem; font-weight: 650;
+  }
+  .tablet-apri .crt-codice { justify-self: center; min-width: 7em; font-size: 15px; }
+  .tablet-apri:focus-visible { outline: 3px solid #1F5FA8; outline-offset: -3px; }
+}
+
+/* =========================== la guida al tablet ===================== */
+.tab-griglia { display: grid; gap: var(--sp-4); align-items: start; }
+.tab-colonna { display: grid; gap: var(--sp-4); }
+@media (min-width: 1000px) {
+  .tab-griglia { grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); }
+  .tab-strumento { position: sticky; top: 68px; }
+}
+
+.tab-voci { margin: 0; padding-left: 1.3em; display: grid; gap: var(--sp-3); }
+.tab-voci li::marker { color: var(--ink-3); font-weight: 600; }
+.tab-voci b { display: block; }
+.tab-voci p { margin: 2px 0 0; color: var(--ink-2); font-size: var(--fs-sm); }
+
+.tab-leggi { display: grid; gap: var(--sp-2); }
+.tab-leggi label { font-size: var(--fs-sm); font-weight: 600; color: var(--ink-2); }
+.tab-campo {
+  width: 100%; max-width: 12rem; min-height: 48px; padding: 0 14px;
+  border: 1px solid var(--line-forte); border-radius: 12px;
+  background: var(--surface); color: var(--ink);
+  font: inherit; font-size: var(--fs-lg); font-weight: 650;
+}
+.tab-campo:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
+.tab-esito { display: block; min-height: 4.5em; }
+.tab-suggerimento { margin: 0; color: var(--ink-3); font-size: var(--fs-sm); }
+.tab-errore { margin: 0; color: var(--amber); font-size: var(--fs-sm); }
+.tab-tre { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 0; align-items: baseline; }
+.tab-tre dt { color: var(--ink-3); font-size: var(--fs-sm); }
+.tab-tre dd { margin: 0; }
+.tab-tre b { display: inline-block; min-width: 2.6em; margin-right: 8px; text-align: center; }
+
+.tab-tabelle details + details { margin-top: var(--sp-2); padding-top: var(--sp-2); border-top: 1px solid var(--line-2); }
+.tab-tabelle summary { padding: 10px 0; font-weight: 600; cursor: pointer; }
+.tab-elenco { display: grid; grid-template-columns: 3.6em 1fr; gap: 6px 12px; margin: 0 0 var(--sp-2); font-size: var(--fs-sm); }
+.tab-elenco dt { font-weight: 700; color: var(--blue); }
+.tab-elenco dd { margin: 0; }
+
+/* ============================== LIFEPAK ============================== */
+.lp-banco { display: grid; gap: var(--sp-4); align-items: start; margin-bottom: var(--sp-4); }
+@media (min-width: 1000px) {
+  .lp-banco { grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr); }
+}
+.lp-strumento { display: grid; gap: var(--sp-3); min-width: 0; }
+.lp-comandi { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.lp-comandi .btn { flex: 1 1 auto; }
+
+.lp-lato legend.card-titolo { margin-bottom: var(--sp-2); }
+.lp-spiega { margin-top: var(--sp-4); }
+.lp-spiega h3 { margin: var(--sp-3) 0 var(--sp-2); font-size: var(--fs-md); }
+.lp-spiega p { color: var(--ink-2); font-size: var(--fs-sm); }
+.lp-spiega .lp-insegna { color: var(--ink); }
+
+.lp-scarica {
+  display: grid; gap: var(--sp-2); margin-top: var(--sp-4); padding-top: var(--sp-3);
+  border-top: 1px solid var(--line-2); font-size: var(--fs-sm);
+}
+.lp-scarica input[type=range] { width: 100%; accent-color: var(--cri-pieno); }
+.lp-scarica .meter i[data-livello="alto"] { background: var(--phos); }
+.lp-scarica .meter i[data-livello="medio"] { background: var(--amber); }
+.lp-scarica .meter i[data-livello="basso"] { background: var(--cri); }
+.lp-scarica-nota { margin: 0; color: var(--ink-3); }
+
+.sch-riga { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2) var(--sp-3); margin-top: var(--sp-3); }
+.sch-riga label { font-size: var(--fs-sm); font-weight: 600; color: var(--ink-2); }
+.sch-cursore { width: min(180px, 100%); accent-color: var(--blue); }
+.sch-valore { color: var(--blue); font-weight: 600; }
+.sch-nota { margin: 0 0 var(--sp-3); color: var(--ink-3); font-size: var(--fs-sm); }
+.sch-riga + .sch-nota { margin: var(--sp-3) 0 0; }
+
+/* Le due schede sotto lo schermo sono in una griglia a colonna unica sul
+   telefono: senza questo la colonna prende la larghezza della carta ECG
+   (720px) e la pagina scorre di lato. La carta scorre dentro di sé. */
+.lp-pagina .grid > * { min-width: 0; }
+
+/* Qui il tracciato è il soggetto della pagina: sul telefono lo schermo del
+   LIFEPAK lo schiaccia a 54px e nasconde la pleth. Altezze in pixel, mai
+   in percentuale (trappola del canvas su Safari). Il selettore con la
+   classe di pagina vince su lifepak.css, che si carica dopo. */
+@media (max-width: 900px) {
+  .lp-pagina .lp-onda { height: 96px; }
+  .lp-pagina .lp-canali { grid-template-rows: auto auto; }
+  .lp-pagina .lp-pleth { display: block; height: 64px; }
+}

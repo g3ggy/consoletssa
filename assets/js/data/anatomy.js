@@ -69,7 +69,7 @@ export const HOTSPOTS = [
   {
     key: 'aorta',
     label: 'Aorta',
-    kicker: 'grandi vasi',
+    kicker: 'Grandi vasi',
     title: 'Aorta e dissezione',
     bone: 'Spine2', off: [0, 0.05, 0.015],
     chapter: 'cap-25',
@@ -104,7 +104,7 @@ export const HOTSPOTS = [
   {
     key: 'addome',
     label: 'Addome',
-    kicker: 'dolore viscerale',
+    kicker: 'Dolore viscerale',
     title: 'Addome e irradiazione',
     bone: 'Spine', off: [-0.01, -0.02, 0.062],
     chapter: 'cap-26',
@@ -122,7 +122,7 @@ export const HOTSPOTS = [
   {
     key: 'surreni',
     label: 'Surreni',
-    kicker: 'risposta di allarme',
+    kicker: 'Risposta di allarme',
     title: 'Scarica adrenergica',
     bone: 'Spine', off: [0.05, 0.0, -0.06],
     chapter: 'cap-27',
@@ -139,7 +139,7 @@ export const HOTSPOTS = [
   {
     key: 'cute',
     label: 'Cute e polsi',
-    kicker: 'perfusione periferica',
+    kicker: 'Perfusione periferica',
     title: 'Cute, polsi e refill',
     bone: 'LeftHand', off: [0.02, 0.01, 0.03],
     chapter: 'cap-29',
@@ -213,7 +213,7 @@ export const POSITIONS = [
 ];
 
 export const HOME_INFO = {
-  kicker: 'modulo corpo',
+  kicker: 'Come si usa',
   title: 'Esplora il paziente',
   body: `Il modello sta fermo: lo giri tu. I pulsanti della vista lo portano di fronte, di dorso, di
   fianco o visto dall'alto; trascinando lo ruoti a mano e con la rotella o i tasti + e − ti avvicini.

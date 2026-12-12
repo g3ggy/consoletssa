@@ -1,0 +1,121 @@
+/* =====================================================================
+   DEBRIEFING — la pagina di fine intervento, per tutti e due i motori:
+   com'è andata, il paziente nel tempo, quello che serviva, il
+   ragguaglio. Stava divisa fra modules.css e intervento.css; le
+   etichette in maiuscoletto sono diventate titoli (`h2.t`).
+   ===================================================================== */
+.debrief { display: grid; gap: var(--sp-3); }
+
+/* ------------------------------ in testa ---------------------------- */
+.score-hero {
+  display: flex; align-items: center; gap: var(--sp-5); flex-wrap: wrap;
+  padding: var(--sp-5); border-radius: var(--r-lg);
+  background: var(--surface); border: 1px solid var(--line);
+}
+.score-ring { position: relative; width: 116px; height: 116px; flex: none; }
+.score-ring svg { transform: rotate(-90deg); }
+.score-ring .val { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+.score-ring .val b { font-size: 28px; font-weight: 700; line-height: 1; }
+.score-ring .val span { font-size: var(--fs-xs); color: var(--ink-3); }
+
+/* ------------------------------ i riquadri -------------------------- */
+.dbox { padding: var(--sp-4); border: 1px solid var(--line); border-radius: var(--r-lg); background: var(--surface); }
+.dbox > .t { margin: 0 0 var(--sp-2); font-size: var(--fs-base); font-weight: 650; color: var(--ink); }
+.dbox.warn { border-color: color-mix(in srgb, var(--cri) 40%, var(--line)); background: var(--cri-soft); }
+.dbox.warn > .t { color: var(--cri); }
+.dbox.ok { border-color: color-mix(in srgb, var(--phos) 35%, var(--line)); background: var(--phos-soft); }
+.dbox.ok > .t { color: var(--phos); }
+.dbox p:last-child { margin-bottom: 0; }
+/* il ragguaglio si legge ad alta voce: carattere da lettura */
+.dbox .handover { font-family: var(--serif); font-size: var(--fs-md); line-height: 1.6; color: var(--ink); }
+
+/* ------------------- la linea del tempo (scenari) ------------------- */
+.timeline { display: grid; }
+.timeline .tl {
+  display: grid; grid-template-columns: 52px 18px 1fr auto; gap: var(--sp-3);
+  align-items: start; padding: 9px 0; border-bottom: 1px solid var(--line-2); font-size: var(--fs-sm);
+}
+.timeline .tl:last-child { border-bottom: 0; }
+.timeline .tl .t, .timeline .tl .p { font-size: var(--fs-xs); color: var(--ink-3); }
+.timeline .tl .m { width: 11px; height: 11px; margin-top: 4px; border-radius: 50%; background: var(--surface-3); border: 2px solid var(--line); }
+.timeline .tl.ok .m { background: var(--phos); border-color: var(--phos); }
+.timeline .tl.ko .m { background: var(--cri); border-color: var(--cri); }
+
+/* ------------------ quello che serviva, e raccolto ------------------ */
+.pagella { display: grid; gap: 2px; }
+.pagella .voce {
+  display: grid; grid-template-columns: 14px 1fr auto; gap: var(--sp-3);
+  align-items: start; padding: 9px 0; border-bottom: 1px solid var(--line-2);
+}
+.pagella .voce:last-child { border-bottom: 0; }
+.pagella .m { width: 11px; height: 11px; margin-top: 4px; border-radius: 50%; background: var(--surface-3); border: 2px solid var(--line); }
+.pagella .voce.ok .m { background: var(--phos); border-color: var(--phos); }
+.pagella .voce.tardi .m { background: var(--amber); border-color: var(--amber); }
+.pagella .voce.no .m { background: var(--cri); border-color: var(--cri); }
+.pagella .l b { display: block; font-size: var(--fs-base); font-weight: 600; }
+.pagella .l span { color: var(--ink-3); font-size: var(--fs-sm); }
+.pagella .p { font-size: var(--fs-sm); color: var(--ink-3); }
+
+/* ------------------------- il paziente nel tempo -------------------- */
+.grafico { display: grid; gap: var(--sp-4); }
+.gserie { display: grid; gap: 5px; }
+.glegenda { display: flex; align-items: baseline; gap: var(--sp-3); flex-wrap: wrap; font-size: var(--fs-sm); }
+.glegenda b { font-weight: 650; }
+.glegenda span { color: var(--ink-3); font-size: var(--fs-xs); }
+.glegenda .gvalore { margin-left: auto; color: var(--phos); }
+.gcanvas {
+  width: 100%; height: 92px; display: block; cursor: crosshair;
+  background: var(--surface-2); border: 1px solid var(--line); border-radius: var(--r-md);
+}
+.gtabella summary { cursor: pointer; color: var(--ink-3); font-size: var(--fs-sm); }
+.gtabella table { border-collapse: collapse; width: 100%; margin-top: var(--sp-2); font-size: var(--fs-sm); }
+.gtabella th, .gtabella td { text-align: left; padding: 5px 9px; border-bottom: 1px solid var(--line-2); }
+.gtabella th { font-size: var(--fs-xs); font-weight: 600; color: var(--ink-3); }
+
+/* ------------------------ il tempo dall'esordio --------------------- */
+.tempi { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: var(--line); }
+.tempi > div { background: var(--surface-2); padding: 12px 10px; text-align: center; }
+.tempi b { display: block; font-size: 22px; font-weight: 650; color: var(--ink-2); }
+.tempi span { display: block; margin-top: 4px; font-size: var(--fs-xs); line-height: 1.3; color: var(--ink-3); }
+.tempi .forte b { color: var(--amber); }
+
+/* ----------------------- il ragguaglio a confronto ------------------ */
+.rag-conf { margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--line); }
+.rag-conf .lbl { margin-bottom: 10px; font-size: var(--fs-sm); color: var(--ink-3); }
+.rag-voce { display: flex; align-items: flex-start; gap: 10px; padding: 5px 0; color: var(--ink-3); }
+.rag-voce .m { flex: 0 0 auto; width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: var(--amber); }
+.rag-voce.tua { color: var(--ink-2); }
+.rag-voce.tua .m { background: var(--phos); }
+
+/* ------------------ il tempo buttato, le inversioni ----------------- */
+.deb-sez h3 { margin: 0 0 6px; font-size: var(--fs-lg); }
+.deb-sez .deb-nota { margin: 0 0 10px; color: var(--ink-2); }
+.deb-elenco { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.deb-elenco li { display: grid; gap: 2px; }
+.deb-elenco b { color: var(--amber); }
+.deb-elenco span { color: var(--ink-2); }
+/* L'alternativa dentro il tempo buttato: è la riga che insegna, quindi
+   si stacca dal perché — con un fondo, non con un filetto a lato. */
+.deb-invece { display: block; margin-top: 4px; padding: 6px 10px; border-radius: var(--r-sm); background: var(--phos-soft); color: var(--ink-2); }
+.deb-invece b { color: var(--phos); }
+
+/* --------------------------- da rileggere --------------------------- */
+.deb-capitoli { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
+.deb-capitoli a {
+  display: block; padding: 10px 12px; border-radius: var(--r-md);
+  border: 1px solid var(--line-forte); background: var(--surface);
+  color: var(--ink); text-decoration: none;
+}
+.deb-capitoli a:hover { border-color: var(--ink-3); color: var(--ink); }
+
+@media (max-width: 900px) {
+  .timeline .tl { grid-template-columns: 42px 14px 1fr auto; gap: var(--sp-2); }
+  .score-hero { padding: var(--sp-4); gap: var(--sp-4); }
+  .score-ring, .score-ring svg { width: 92px; height: 92px; }
+  .score-ring .val b { font-size: 24px; }
+}
+@media (max-width: 700px) {
+  .tempi { grid-template-columns: 1fr; }
+  .tempi > div { display: flex; align-items: baseline; gap: 10px; text-align: left; }
+  .tempi b { font-size: 18px; }
+}

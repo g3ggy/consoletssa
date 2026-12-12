@@ -1,0 +1,180 @@
+/* =====================================================================
+   MANUALE — l'indice, il capitolo, il corpo 3D.
+   Il testo del capitolo è `.prose`, in base.css: serif a 18 px.
+   ===================================================================== */
+
+/* ------------------------------ indice ------------------------------ */
+.man-indice { max-width: 68ch; }
+.man-indice .cerca { margin-bottom: var(--sp-5); }
+
+.man-riprendi {
+  display: grid; gap: 2px; margin: 0 0 var(--sp-4);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg);
+  color: var(--ink); text-decoration: none;
+}
+.man-riprendi span { font-size: var(--fs-sm); color: var(--ink-3); }
+.man-riprendi b { font-weight: 650; }
+.man-riprendi:hover { border-color: var(--line-forte); color: var(--ink); }
+
+.man-parte + .man-parte { margin-top: var(--sp-5); }
+.man-parte :is(h2, .man-parte-nome) { font-size: var(--fs-base); font-weight: 650; color: var(--ink-2); margin: 0 0 var(--sp-2); }
+.man-conto { margin: calc(-1 * var(--sp-3)) 0 var(--sp-3); font-size: var(--fs-sm); color: var(--ink-3); }
+.man-conto:empty { display: none; }
+
+.man-capitoli {
+  list-style: none; margin: 0; padding: 0;
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg);
+  overflow: hidden;
+}
+.man-capitoli li + li { border-top: 1px solid var(--line-2); }
+.man-capitoli a {
+  display: grid; grid-template-columns: 2.2em minmax(0, 1fr); gap: 0 10px;
+  padding: 12px 16px; color: var(--ink); text-decoration: none; line-height: 1.35;
+}
+.man-capitoli a:focus-visible { outline-offset: -2px; } /* il contenitore taglia: l'anello fuori sparirebbe */
+.man-capitoli a:hover { background: var(--surface-2); color: var(--ink); }
+.man-capitoli a[aria-current="page"] { background: var(--surface-3); font-weight: 650; }
+.man-capitoli .n { color: var(--ink-3); }
+.man-vuoto { color: var(--ink-3); }
+
+/* ----------------------------- capitolo ----------------------------- */
+.man { display: grid; gap: var(--sp-6); align-items: start; }
+.man-lato { display: none; }
+.man-capitolo { min-width: 0; max-width: 68ch; }
+
+.man-testa {
+  display: flex; align-items: center; gap: var(--sp-3);
+  margin: 0 0 var(--sp-3); font-size: var(--fs-sm); color: var(--ink-3);
+}
+.man-indietro {
+  display: inline-flex; align-items: center; gap: 2px; min-height: 44px;
+  font-size: var(--fs-base); text-decoration: none;
+}
+.man-indietro svg { width: 18px; height: 18px; stroke-width: 2; }
+.man-testa span { margin-left: auto; text-align: right; }
+.man-capitolo h1 { margin: 0 0 var(--sp-4); }
+
+/* il rimando alla missione che mette alla prova il capitolo */
+.man-prova {
+  margin: var(--sp-6) 0 0; padding: var(--sp-4);
+  background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-lg);
+}
+.man-prova h2 { font-size: var(--fs-md); margin: 0 0 4px; }
+.man-prova p { margin: 0 0 var(--sp-3); color: var(--ink-2); font-size: var(--fs-sm); }
+.man-prova ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--sp-2); }
+.man-prova a {
+  display: grid; gap: 2px; padding: 10px 12px;
+  border: 1px solid var(--line-forte); border-radius: var(--r-md);
+  color: var(--ink); text-decoration: none;
+}
+.man-prova a span { font-size: var(--fs-sm); color: var(--ink-3); }
+.man-prova a:hover { border-color: var(--ink-3); color: var(--ink); }
+
+/* i capitoli vicini: due bottoni grandi, quello avanti in inchiostro */
+.man-scorri {
+  display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-3);
+  margin-top: var(--sp-6); padding-top: var(--sp-4); border-top: 1px solid var(--line);
+}
+.man-vicino {
+  display: grid; gap: 2px; padding: 12px 14px; border-radius: 12px;
+  background: var(--surface); border: 1px solid var(--line-forte);
+  color: var(--ink); text-decoration: none;
+}
+.man-vicino span { font-size: var(--fs-sm); opacity: .75; }
+.man-vicino b { font-weight: 600; line-height: 1.3; }
+.man-vicino:hover { border-color: var(--ink-3); color: var(--ink); }
+.man-vicino.dopo { grid-column: 2; text-align: right; background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.man-vicino.dopo:hover { color: var(--bg); background: color-mix(in srgb, var(--ink) 86%, var(--bg)); }
+
+/* Su schermo largo l'indice sta di fianco, fermo mentre il testo
+   scorre: il ritorno all'indice non serve più ma resta, è innocuo. */
+@media (min-width: 1100px) {
+  .man { grid-template-columns: 270px minmax(0, 68ch); }
+  .man-lato {
+    display: block; position: sticky; top: 68px;
+    max-height: calc(100dvh - 92px); overflow-y: auto; padding-right: var(--sp-2);
+  }
+  .man-lato .man-parte-nome { font-size: var(--fs-sm); }
+  .man-lato .man-capitoli a { padding: 7px 10px; font-size: var(--fs-sm); grid-template-columns: 1.9em minmax(0, 1fr); }
+}
+
+@media (max-width: 900px) {
+  .prose h2, .prose h3 { scroll-margin-top: 108px; }
+  .prose table { min-width: 380px; font-size: var(--fs-sm); }
+}
+
+/* =============================== corpo ============================== */
+.stage-wrap { position: relative; }
+#stage {
+  width: 100%; aspect-ratio: 4 / 5; max-height: 620px;
+  background: radial-gradient(ellipse at 50% 34%, var(--stage-luce) 0%, var(--stage-ombra) 74%);
+  border: 1px solid var(--line); border-radius: var(--r-lg);
+  cursor: grab; touch-action: none; position: relative; overflow: hidden;
+}
+#stage.drag { cursor: grabbing; }
+#stage canvas { display: block; width: 100% !important; height: 100% !important; }
+.stage-hint {
+  position: absolute; left: 12px; right: 64px; bottom: 11px; pointer-events: none;
+  font-size: var(--fs-xs); color: var(--ink-3);
+}
+.stage-loading {
+  position: absolute; inset: 0; display: grid; place-content: center; gap: var(--sp-2);
+  justify-items: center; padding: var(--sp-4); text-align: center;
+  background: inherit; font-size: var(--fs-sm); color: var(--ink-3);
+}
+.stage-loading .meter { width: 180px; }
+.stage-tools { position: absolute; right: 10px; top: 10px; display: grid; gap: 6px; }
+.stage-tools .iconbtn {
+  background: color-mix(in srgb, var(--surface) 82%, transparent);
+  border: 1px solid var(--line); font-size: 1.25rem; line-height: 1;
+}
+
+/* le etichette ancorate ai punti del modello: frasi, non sigle */
+.hotlabel {
+  position: absolute; transform: translate(-50%, -50%);
+  pointer-events: auto; cursor: pointer;
+  display: flex; align-items: center; gap: 7px;
+  font-size: var(--fs-sm); font-weight: 600; color: var(--ink);
+  background: color-mix(in srgb, var(--surface) 88%, transparent);
+  border: 1px solid var(--line); border-radius: var(--r-full);
+  padding: 3px 10px 3px 5px; white-space: nowrap;
+  box-shadow: var(--shadow-1);
+  transition: opacity .18s var(--ease), border-color .15s var(--ease);
+}
+.hotlabel .pip {
+  width: 9px; height: 9px; border-radius: 50%; background: var(--cri);
+  box-shadow: 0 0 0 3px var(--cri-soft);
+}
+.hotlabel:hover, .hotlabel.on { border-color: var(--cri); color: var(--cri); }
+.hotlabel.behind { opacity: .22; }
+
+.organ-info .kicker { margin: 0 0 var(--sp-1); font-size: var(--fs-sm); font-weight: 600; color: var(--cri); }
+.organ-info h2 { margin: 0 0 var(--sp-2); font-size: var(--fs-lg); }
+.organ-info ul { margin: var(--sp-3) 0 0; padding-left: 1.2em; }
+.organ-info li { margin: 6px 0; font-size: var(--fs-sm); }
+.organ-info .quote {
+  margin: var(--sp-4) 0 0; padding: 12px 14px; border-radius: var(--r-md);
+  background: var(--surface-2); color: var(--ink-2);
+  font-family: var(--serif); font-size: var(--fs-base); font-style: italic;
+}
+
+.corpo-scheda { margin-top: var(--sp-3); }
+.corpo-nota { margin: 10px 0 0; color: var(--ink-3); font-size: var(--fs-sm); }
+
+@media (max-width: 900px) {
+  #stage {
+    aspect-ratio: 1 / 1;
+    max-height: 62vh;
+    /* pan-y: lo scorrimento verticale della pagina resta al browser,
+       il trascinamento di lato gira il modello */
+    touch-action: pan-y;
+  }
+  .hotlabel { font-size: var(--fs-xs); padding: 3px 8px 3px 4px; }
+  .hotlabel .pip { width: 8px; height: 8px; }
+}
+
+/* telefono in orizzontale: poca altezza, si recupera spazio */
+@media (max-height: 480px) and (orientation: landscape) {
+  #stage { max-height: 78vh; aspect-ratio: 16 / 10; }
+}

@@ -216,9 +216,9 @@ export function foglioEcg12(dati = {}) {
     ]),
     el('div.ecg-carta-box', {}, [canvas]),
     el('div.ecg-referto', {}, [
-      el('div.t', { text: 'lettura' }),
+      el('div.t', { text: 'La lettura' }),
       el('p', { text: pattern.referto }),
-      el('p.ecg-nota', { text: 'Tracciato didattico ricostruito: serve a riconoscere il quadro, non ha valore diagnostico. La lettura definitiva è del sanitario.' }),
+      el('p.ecg-nota', { text: 'È un tracciato ricostruito per imparare a riconoscere il quadro. Su un paziente la lettura spetta al sanitario.' }),
     ]),
   ]);
 

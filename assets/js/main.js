@@ -19,6 +19,8 @@ import { SCENARI } from './data/scenari.js';
 import { CASI } from './data/casi.js';
 import { RHYTHMS } from './core/waveform.js';
 import { snippet } from './core/markdown.js';
+import { vociCodici } from './data/codici-soccorso.js';
+import { cercaCodici } from './core/ricerca-codici.js';
 
 /* ------------------------------ rotte ------------------------------- */
 /* Il turno, per ora, è la lobby: la catena delle missioni arriva con la
@@ -26,9 +28,12 @@ import { snippet } from './core/markdown.js';
 defineRoute('turno', () => import('./modules/simulazioni.js'));
 defineRoute('intervento', () => import('./modules/intervento.js'));
 defineRoute('monitor', () => import('./modules/monitor.js'));
+defineRoute('codici', () => import('./modules/codici.js'));
+defineRoute('tablet', () => import('./modules/tablet.js'));
 defineRoute('studio', () => import('./modules/studio.js'));
 defineRoute('corpo', () => import('./modules/corpo.js'));
 defineRoute('ripasso', () => import('./modules/ripasso.js'));
+defineRoute('ritmi', () => import('./modules/ritmi.js'));
 defineRoute('scenari', () => import('./modules/scenari.js'));
 Object.entries(ALIAS).forEach(([da, a]) => defineAlias(da, a));
 
@@ -64,6 +69,18 @@ function cercaNeiCasi(t) {
   ];
 }
 
+/* I codici della scheda: i primi otto bastano a capire se c'è, e il
+   tocco apre il foglio già filtrato su quel codice. */
+const CODICI = vociCodici();
+function cercaNeiCodici(termine) {
+  return cercaCodici(CODICI, { testo: termine }).slice(0, 8).map((v) => ({
+    group: 'codice della scheda',
+    title: `${v.codice} · ${v.nome}`,
+    subtitle: v.dettaglio || '',
+    run: () => navigate('codici', encodeURIComponent(v.codice), v.sezione),
+  }));
+}
+
 function searchProvider(term) {
   const t = fold(term || '');
   if (!t) return VOCI.map(vaiA);
@@ -72,6 +89,7 @@ function searchProvider(term) {
     ...CARTE.filter((c) => fold(`${c.tema} ${c.q} ${c.a}`).includes(t))
       .map((c) => ({ group: 'carta', title: c.tema, subtitle: c.q, run: () => navigate('ripasso') })),
     ...cercaNeiCasi(t),
+    ...cercaNeiCodici(term),
     ...Object.values(RHYTHMS).filter((r) => fold(`${r.label} ${r.desc}`).includes(t))
       .map((r) => ({ group: 'ritmo', title: r.label, subtitle: r.desc.slice(0, 90), run: () => navigate('monitor') })),
     ...VOCI.filter((v) => fold(`${v.etichetta} ${v.sezione}`).includes(t)).map(vaiA),

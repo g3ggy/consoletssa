@@ -1,381 +1,211 @@
 /* =====================================================================
-   monitor.js — ritmi cardiaci e pattern respiratori.
-   I canvas si dimensionano da soli (ResizeObserver): il tracciato
-   compare subito all'apertura della sezione, senza attendere un resize.
+   monitor.js — il LIFEPAK 15 di bordo, da toccare fuori dal turno.
+
+   Lo stesso schermo dell'intervento (core/lifepak.js), ma qui i cavi li
+   colleghi tu e il ritmo lo scegli tu: si impara dove guardare prima
+   che serva. Ogni numero compare quando il suo cavo è collegato, come
+   sul dispositivo. Accanto, il ritmo spiegato; sotto, i toni e l'ECG a
+   dodici derivazioni (monitor-schede.js). Riconoscere i ritmi a colpo
+   d'occhio è un esercizio, e sta negli Esercizi (ritmi.js).
    ===================================================================== */
 
-import { el, mount, $, pick } from '../core/dom.js';
-import { createScope, createBreathScope, RHYTHMS, RHYTHM_KEYS, BREATHS } from '../core/waveform.js';
-import { icon } from '../core/ui.js';
-import { foglioEcg12, PATTERN_ECG } from '../core/ecg12.js';
-import {
-  battito, frequenzaBattito, allarme, fermaAllarme, allarmeAttivo,
-  caricaDefibrillatore, caricaPronta, fermaCarica,
-  avviaMetronomo, fermaMetronomo, metronomoAttivo, BPM_RCP,
-  nibpConclusa, setMuto, audioMuto,
-} from '../core/suoni.js';
+import { el, mount } from '../core/dom.js';
+import { creaLifepak } from '../core/lifepak.js';
+import { RHYTHMS, RHYTHM_KEYS } from '../core/waveform.js';
+import { schedaToni, schedaEcg12, sincronizzaToni, chiudiSchede } from './monitor-schede.js';
 
-let scope = null;
-let breath = null;
-let chiusureSuoni = [];
+/* Con il polso, valori tranquilli: qui la cosa da guardare è il ritmo,
+   non i numeri. Senza polso il saturimetro non trova niente da leggere
+   e il bracciale niente da misurare: resta il trattino, ed è un segno
+   anche quello. */
+const PA_CON_POLSO = '128/78';
+const SPO2_CON_POLSO = 98;
+const SECONDI_NIBP = 4;
 
-/* ============================== ECG ================================== */
-function ecgCard() {
-  const canvas = el('canvas.scope', { 'aria-label': 'Tracciato elettrocardiografico' });
-  const picker = el('div.rhythm-pick');
-  const verdict = el('div.verdict');
-  const teach = el('p', { class: 'lbl', style: { textTransform: 'none', letterSpacing: '0', fontFamily: 'var(--body)', margin: '10px 0 0' } });
+let lp = null;
+let ansaOra = null;
+let attesaNibp = null;
+let stato = null;
+let n = null;
 
-  const decayTxt = el('span.big');
-  const decayBar = el('div.meter', {}, [el('i', { style: { width: '100%' } })]);
-  const decayRange = el('input', { type: 'range', min: '0', max: '15', value: '0', step: '1', 'aria-label': 'Minuti dall\'arresto' });
-  const decayNote = el('p', { style: { margin: '10px 0 0' } }, [
-    el('small', { text: 'La probabilità di conversione cala del 7-10% per ogni minuto senza defibrillazione. La RCP non converte una FV, ma la mantiene defibrillabile più a lungo: rallenta la caduta, non la annulla.' }),
-  ]);
+const oraDelGiorno = () => new Date().toLocaleTimeString('it-IT', { hour12: false });
 
-  let current = 'sinusale';
-  let quiz = null;   // {key} quando la modalità quiz è attiva
-  /* Il conto del quiz vale per questa visita e basta: non si salva più
-     (specifica del rinnovo, decisione 1b). */
-  let conto = { viste: 0, giuste: 0 };
+/* La frequenza che il monitor sa contare: i QRS ci sono nei ritmi
+   organizzati, anche senza polso — è la trappola della PEA. Nella
+   fibrillazione e nell'asistolia non c'è niente da contare. */
+const frequenzaLetta = (r) => (r.rate && !r.chaotic ? r.rate : undefined);
 
-  const buttons = RHYTHM_KEYS.map((k) => el('button.btn.sm', {
-    type: 'button', 'data-r': k,
-    onclick: () => (quiz ? answerQuiz(k) : setRhythm(k)),
-  }, [RHYTHMS[k].short]));
-  picker.append(...buttons);
+const messaggioDiFondo = () => (stato.elettrodi ? '' : 'COLLEGARE GLI ELETTRODI');
 
-  function syncButtons(activeKey) {
-    buttons.forEach((b) => b.classList.toggle('pri', !quiz && b.dataset.r === activeKey));
+function ridisegna() {
+  const r = RHYTHMS[stato.ritmo];
+  lp.aggiorna({
+    orologio: oraDelGiorno(),
+    hr: stato.elettrodi ? frequenzaLetta(r) : undefined,
+    spo2: stato.saturimetro && r.perfusing ? SPO2_CON_POLSO : undefined,
+    pa: stato.pa?.valore,
+    paOra: stato.pa?.ora,
+  });
+  sincronizzaToni();
+}
+
+function sincronizzaSaturimetro() {
+  const r = RHYTHMS[stato.ritmo];
+  if (stato.saturimetro && r.perfusing) {
+    lp.collegaSpo2(r.rate);
+    lp.setFrequenzaPleth(r.rate);
+  } else {
+    lp.scollegaSpo2();
   }
+}
 
-  function setRhythm(key) {
-    current = key;
-    const r = RHYTHMS[key];
-    scope.setRhythm(key);
-    syncButtons(key);
+/* ------------------------------ i cavi ------------------------------ */
+function comandi() {
+  const elettrodi = el('button.btn', { type: 'button' }, ['Collega gli elettrodi']);
+  elettrodi.addEventListener('click', () => {
+    stato = { ...stato, elettrodi: true };
+    lp.collega(stato.ritmo);
+    elettrodi.disabled = true;
+    elettrodi.textContent = 'Elettrodi collegati';
+    ridisegna();
+  });
 
-    mount(verdict,
-      el(`span.badge.${r.shock ? 'b-shock' : r.perfusing ? 'b-ok' : 'b-no'}`, {
-        text: r.shock ? 'defibrillabile' : r.perfusing ? 'ritmo perfusivo' : 'non defibrillabile',
+  const saturimetro = el('button.btn', { type: 'button', 'aria-pressed': 'false' }, ['Saturimetro al dito']);
+  saturimetro.addEventListener('click', () => {
+    stato = { ...stato, saturimetro: !stato.saturimetro };
+    saturimetro.setAttribute('aria-pressed', String(stato.saturimetro));
+    sincronizzaSaturimetro();
+    ridisegna();
+  });
+
+  /* Il bracciale ci mette qualche secondo: su setTimeout, non su un
+     fotogramma, perché finisca anche con la scheda in secondo piano
+     (trappola di Chrome in CLAUDE.md). La pressione resta con la sua
+     ora: una misura vecchia si riconosce da lì. */
+  const pressione = el('button.btn', { type: 'button' }, ['Misura la pressione']);
+  pressione.addEventListener('click', () => {
+    pressione.disabled = true;
+    pressione.textContent = 'Il bracciale si gonfia…';
+    lp.setMessaggio('NIBP IN CORSO');
+    attesaNibp = setTimeout(() => {
+      attesaNibp = null;
+      pressione.disabled = false;
+      pressione.textContent = 'Misura la pressione';
+      const conPolso = RHYTHMS[stato.ritmo].perfusing;
+      if (conPolso) {
+        stato = { ...stato, pa: { valore: PA_CON_POLSO, ora: oraDelGiorno().slice(0, 5) } };
+        lp.setMessaggio(messaggioDiFondo());
+        lp.segnalaNibp();
+        lp.evidenzia('nibp');
+      } else {
+        lp.setMessaggio('NIBP: MISURA NON RIUSCITA');
+      }
+      ridisegna();
+    }, SECONDI_NIBP * 1000);
+  });
+
+  return el('div.lp-comandi', {}, [elettrodi, saturimetro, pressione]);
+}
+
+/* ---------------------------- il ritmo ------------------------------ */
+function scarica() {
+  const valore = el('b.lp-scarica-val');
+  const barra = el('i');
+  const nota = el('p.lp-scarica-nota');
+  const cursore = el('input', {
+    id: 'lp-minuti', type: 'range', min: '0', max: '15', step: '1', value: '0',
+  });
+  const aggiorna = () => {
+    const min = Number(cursore.value);
+    const pct = Math.max(2, Math.round(100 * (0.91 ** min)));
+    barra.style.width = `${pct}%`;
+    barra.dataset.livello = pct > 60 ? 'alto' : (pct > 30 ? 'medio' : 'basso');
+    valore.textContent = `circa ${pct}%`;
+    nota.textContent = `A ${min} ${min === 1 ? 'minuto' : 'minuti'} dall'arresto resta circa il ${pct}% delle probabilità di una scarica immediata: si perde il 7-10% per ogni minuto. La RCP non converte una FV, ma la mantiene defibrillabile più a lungo.`;
+  };
+  cursore.addEventListener('input', aggiorna);
+  aggiorna();
+  return el('div.lp-scarica', {}, [
+    el('div.row', {}, [
+      el('label', { for: 'lp-minuti', text: 'Quanto vale la scarica, minuto per minuto' }),
+      el('span.spacer'),
+      valore,
+    ]),
+    el('div.meter', {}, [barra]),
+    cursore,
+    nota,
+  ]);
+}
+
+function spiegazione(chiave) {
+  const r = RHYTHMS[chiave];
+  const [tono, tipo] = r.shock ? ['b-shock', 'Defibrillabile']
+    : (r.perfusing ? ['b-ok', 'Ritmo perfusivo'] : ['b-no', 'Non defibrillabile']);
+  return el('div.lp-spiega', {}, [
+    el('div.row', {}, [
+      el(`span.badge.${tono}`, { text: tipo }),
+      el('span.badge.b-no', { text: r.rate ? `${r.rate} al minuto` : 'Nessuna attività' }),
+    ]),
+    el('h3', { text: r.label }),
+    el('p', { text: r.desc }),
+    el('p.lp-insegna', { text: r.teach }),
+    r.shock ? scarica() : null,
+  ]);
+}
+
+function scegliRitmo(chiave) {
+  stato = { ...stato, ritmo: chiave };
+  if (stato.elettrodi) lp.setRitmo(chiave, RHYTHMS[chiave].rate || undefined);
+  sincronizzaSaturimetro();
+  ridisegna();
+  mount(n.spiega, spiegazione(chiave));
+}
+
+function sceltaRitmo() {
+  return el('fieldset', {}, [
+    el('legend.card-titolo', { text: 'Il ritmo del paziente' }),
+    el('div.scelte', {}, RHYTHM_KEYS.map((k) => el('label', {}, [
+      el('input', {
+        type: 'radio', name: 'lp-ritmo', value: k, checked: k === stato.ritmo || undefined,
+        onchange: () => scegliRitmo(k),
       }),
-      el('span.badge.b-no', { text: r.rate ? `${r.rate} bpm` : 'nessuna attività' }),
-      el('p', { html: `<b>${r.label}.</b> ${r.desc}` }));
-    teach.textContent = r.teach;
-
-    decayRange.disabled = !r.shock;
-    updateDecay();
-  }
-
-  function updateDecay() {
-    const min = Number(decayRange.value);
-    const shockable = RHYTHMS[current].shock;
-    const pct = shockable ? Math.max(2, Math.round(100 * (0.91 ** min))) : 0;
-    $('i', decayBar).style.width = `${shockable ? pct : 0}%`;
-    decayTxt.textContent = shockable ? `~${pct}%` : '—';
-    decayTxt.style.color = pct > 60 ? 'var(--phos)' : pct > 30 ? 'var(--amber)' : 'var(--cri)';
-    decayNote.firstChild.textContent = shockable
-      ? `A ${min} minuti dall'arresto restano circa il ${pct}% delle probabilità che aveva una scarica immediata: si perde il 7-10% per ogni minuto. La RCP non converte una FV, ma la mantiene defibrillabile più a lungo.`
-      : 'Questo ritmo non è defibrillabile: la scarica non ha nulla da riorganizzare. Si comprime e si cercano le cause reversibili.';
-  }
-  decayRange.addEventListener('input', updateDecay);
-
-  /* ------------------------------ quiz ------------------------------- */
-  const quizBar = el('div.quizbar');
-
-  function renderQuizIdle() {
-    mount(quizBar,
-      el('span.q', { text: 'Riconosci il ritmo' }),
-      el('span', { class: 'lbl', style: { margin: '0', textTransform: 'none', letterSpacing: '0', fontFamily: 'var(--body)' },
-        text: conto.viste ? `${conto.giuste}/${conto.viste} corretti finora` : 'Il monitor mostra un ritmo a caso: dillo tu.' }),
-      el('span.spacer'),
-      el('button.btn.sm.pri', { type: 'button', onclick: startQuiz }, [icon('play'), 'Avvia']));
-  }
-
-  function startQuiz() {
-    quiz = { key: pick(RHYTHM_KEYS) };
-    scope.setRhythm(quiz.key, '#34D399');
-    syncButtons(null);
-    mount(verdict, el('p', { text: 'Guarda il tracciato e scegli il ritmo qui sopra.' }));
-    teach.textContent = '';
-    mount(quizBar,
-      el('span.q', { text: 'Che ritmo è?' }),
-      el('span.spacer'),
-      el('button.btn.sm', { type: 'button', onclick: () => { quiz = null; renderQuizIdle(); setRhythm(current); } }, ['Esci dal quiz']));
-  }
-
-  function answerQuiz(key) {
-    const right = quiz.key;
-    const correct = key === right;
-    conto = { viste: conto.viste + 1, giuste: conto.giuste + (correct ? 1 : 0) };
-    const r = RHYTHMS[right];
-    quiz = null;
-    scope.setRhythm(right);
-    syncButtons(right);
-    current = right;
-    mount(verdict,
-      el(`span.badge.${correct ? 'b-ok' : 'b-shock'}`, { text: correct ? 'corretto' : 'sbagliato' }),
-      el('p', { html: `Era <b>${r.label}</b>. ${r.desc}` }));
-    teach.textContent = r.teach;
-    decayRange.disabled = !r.shock;
-    updateDecay();
-    mount(quizBar,
-      el('span.q', { text: `${conto.giuste}/${conto.viste} corretti` }),
-      el('span.spacer'),
-      el('button.btn.sm.pri', { type: 'button', onclick: startQuiz }, [icon('refresh'), 'Un altro']));
-  }
-
-  const card = el('div.card', {}, [
-    el('p.lbl', { text: 'Monitor — seleziona un ritmo' }),
-    picker,
-    canvas,
-    el('div.scope-legend', {}, [
-      el('span', { html: 'velocità <b>25 mm/s</b>' }),
-      el('span', { html: 'derivazione <b>DII</b>' }),
-      el('span', { text: 'tracciato didattico, non diagnostico' }),
-    ]),
-    verdict,
-    teach,
-    quizBar,
-    el('div.decay', {}, [
-      el('div.row', {}, [
-        el('p.lbl', { style: { margin: '0' }, text: 'Efficacia della scarica rispetto alla defibrillazione immediata' }),
-        el('span.spacer'),
-        decayTxt,
-      ]),
-      decayBar,
-      decayRange,
-      decayNote,
-    ]),
-  ]);
-
-  queueMicrotask(() => {
-    scope = createScope(canvas, { kind: 'sinusale', speed: 150, amp: 1.15 });
-    setRhythm('sinusale');
-    renderQuizIdle();
-  });
-
-  return card;
-}
-
-/* ============================= RESPIRO =============================== */
-function breathCard() {
-  const canvas = el('canvas.scope.sm', { 'aria-label': 'Tracciato respiratorio' });
-  const picker = el('div.breath-pick');
-  const info = el('div');
-
-  const NOMI = { normale: 'Normale', bradipnea: 'Bradipnea', dispnea: 'Dispnea', gasping: 'Gasping' };
-  const buttons = Object.keys(BREATHS).map((k) => el('button.btn.sm', {
-    type: 'button', 'data-b': k, onclick: () => setMode(k),
-  }, [NOMI[k] || k]));
-  picker.append(...buttons);
-
-  function setMode(k) {
-    breath.setMode(k);
-    buttons.forEach((b) => b.classList.toggle('pri', b.dataset.b === k));
-    const b = BREATHS[k];
-    mount(info,
-      el('div.row', {}, [
-        el(`span.badge.${b.verdict === 'ok' ? 'b-ok' : b.verdict === 'alarm' ? 'b-shock' : 'b-warn'}`, { text: b.label }),
-        el('span.badge.b-no', { text: `~${b.rate} atti/min` }),
-      ]),
-      el('p', { style: { marginTop: '10px', color: 'var(--ink-2)' }, text: b.desc }),
-      el('p.lbl', { style: { marginTop: '12px' }, text: 'Come lo riconosci' }),
-      el('ul', { style: { margin: '0 0 12px', paddingLeft: '18px', color: 'var(--ink-2)', fontSize: '14px' },
-        html: b.signs.map((s) => `<li>${s}</li>`).join('') }),
-      el(`div.dbox.${b.verdict === 'alarm' ? 'warn' : 'ok'}`, {}, [
-        el('div.t', { text: 'cosa fai' }),
-        el('p', { style: { margin: '0' }, text: b.action }),
-      ]));
-  }
-
-  const card = el('div.card', {}, [
-    el('p.lbl', { text: 'Respiro — normale, alterato o agonico?' }),
-    picker,
-    el('div.breath-body', {}, [
-      el('div', {}, [canvas, el('div.scope-legend', {}, [
-        el('span', { html: 'escursione toracica nel tempo' }),
-      ])]),
-      info,
-    ]),
-  ]);
-
-  queueMicrotask(() => {
-    breath = createBreathScope(canvas, { mode: 'normale' });
-    setMode('normale');
-  });
-
-  return card;
-}
-
-/* ======================= ECG A 12 DERIVAZIONI ======================== */
-/* Il tracciato a dodici derivazioni non è un ritmo da riconoscere sul
-   monitor: è un foglio che si acquisisce, si legge e si porta in
-   ospedale. Qui si può generare e stampare per ogni quadro tipico. */
-function ecg12Card() {
-  const host = el('div');
-  const picker = el('div.rhythm-pick');
-  const fcInput = el('input', {
-    type: 'range', min: '40', max: '160', value: '78', step: '1',
-    'aria-label': 'Frequenza cardiaca del tracciato',
-    style: { width: '160px', accentColor: 'var(--cri)' },
-  });
-  const fcTxt = el('span', { class: 'num', style: { color: 'var(--phos)' }, text: '78/min' });
-
-  let pattern = 'stemi-inferiore';
-
-  function disegna() {
-    mount(host, foglioEcg12({
-      pattern,
-      fc: Number(fcInput.value),
-      paziente: PATTERN_ECG[pattern].label,
-      ora: 'tracciato di esercitazione',
-    }));
-  }
-
-  const bottoni = Object.entries(PATTERN_ECG).map(([k, p]) => el('button.btn.sm', {
-    type: 'button', 'data-p': k,
-    onclick: () => {
-      pattern = k;
-      bottoni.forEach((b) => b.classList.toggle('pri', b.dataset.p === k));
-      disegna();
-    },
-  }, [p.label]));
-  bottoni.forEach((b) => b.classList.toggle('pri', b.dataset.p === pattern));
-  picker.append(...bottoni);
-
-  fcInput.addEventListener('input', () => {
-    fcTxt.textContent = `${fcInput.value}/min`;
-    disegna();
-  });
-
-  queueMicrotask(disegna);
-
-  return el('div.card', {}, [
-    el('p.lbl', { text: 'ECG a 12 derivazioni' }),
-    el('p', { style: { color: 'var(--ink-3)', fontSize: '14px', margin: '0 0 12px' },
-      text: 'Scegli il quadro e guarda dove compaiono le alterazioni: quali derivazioni guardano quale parete è metà del lavoro. Il tasto di stampa manda in pagina solo il tracciato.' }),
-    picker,
-    el('div.row', { style: { marginTop: '10px' } }, [
-      el('span.lbl', { style: { margin: '0' }, text: 'Frequenza' }),
-      fcInput,
-      fcTxt,
-    ]),
-    host,
+      RHYTHMS[k].short,
+    ]))),
   ]);
 }
 
-/* ========================= TONI DEL MONITOR ========================== */
-/* Un banco di prova: qui i suoni si ascoltano isolati, e si impara a
-   riconoscerli. Il battito che si abbassa con la saturazione è quello
-   che in ambulanza avvisa prima dello schermo. */
-function suoniCard() {
-  const spo2 = el('input', {
-    type: 'range', min: '70', max: '100', value: '98', step: '1',
-    'aria-label': 'Saturazione del tono del battito',
-    style: { width: '180px', accentColor: 'var(--blue)' },
-  });
-  const spo2Txt = el('span.num', { style: { color: 'var(--blue)' }, text: '98% · 800 Hz' });
-  let ansaBattito = null;
-
-  const aggiornaTxt = () => {
-    const v = Number(spo2.value);
-    spo2Txt.textContent = `${v}% · ${frequenzaBattito(v)} Hz`;
-  };
-  spo2.addEventListener('input', aggiornaTxt);
-  aggiornaTxt();
-
-  const btnBattito = el('button.btn.sm', { type: 'button' }, ['Battito continuo']);
-  btnBattito.addEventListener('click', () => {
-    if (ansaBattito) {
-      clearInterval(ansaBattito); ansaBattito = null;
-      btnBattito.classList.remove('pri');
-      btnBattito.textContent = 'Battito continuo';
-      return;
-    }
-    battito(Number(spo2.value));
-    ansaBattito = setInterval(() => battito(Number(spo2.value)), 60000 / 75);
-    btnBattito.classList.add('pri');
-    btnBattito.textContent = 'Ferma il battito';
-  });
-  chiusureSuoni.push(() => { if (ansaBattito) clearInterval(ansaBattito); });
-
-  const btnAllarmeAlto = el('button.btn.sm', { type: 'button' }, ['Allarme alta priorità']);
-  const btnAllarmeMedio = el('button.btn.sm', { type: 'button' }, ['Allarme media priorità']);
-  const sincronizzaAllarmi = () => {
-    btnAllarmeAlto.classList.toggle('pri', allarmeAttivo() === 'alta');
-    btnAllarmeMedio.classList.toggle('pri', allarmeAttivo() === 'media');
-  };
-  const commutaAllarme = (livello) => {
-    if (allarmeAttivo() === livello) fermaAllarme(); else allarme(livello);
-    sincronizzaAllarmi();
-  };
-  btnAllarmeAlto.addEventListener('click', () => commutaAllarme('alta'));
-  btnAllarmeMedio.addEventListener('click', () => commutaAllarme('media'));
-
-  const btnCarica = el('button.btn.sm', { type: 'button' }, ['Carica e pronto alla scarica']);
-  btnCarica.addEventListener('click', () => {
-    caricaDefibrillatore({ secondi: 3 });
-    setTimeout(() => caricaPronta({ durataMassima: 8 }), 3000);
-    setTimeout(fermaCarica, 9000);
-  });
-
-  const btnMetronomo = el('button.btn.sm', { type: 'button' }, [`Metronomo ${BPM_RCP}/min`]);
-  btnMetronomo.addEventListener('click', () => {
-    if (metronomoAttivo()) { fermaMetronomo(); btnMetronomo.classList.remove('pri'); }
-    else { avviaMetronomo(); btnMetronomo.classList.add('pri'); }
-  });
-
-  const btnNibp = el('button.btn.sm', { type: 'button', onclick: () => nibpConclusa() },
-    ['Fine misurazione pressione']);
-
-  const btnMuto = el('button.chip', { type: 'button' });
-  const sincronizzaMuto = () => {
-    const m = audioMuto();
-    btnMuto.textContent = m ? 'Audio spento' : 'Audio acceso';
-    btnMuto.setAttribute('aria-pressed', String(!m));
-  };
-  btnMuto.addEventListener('click', () => { setMuto(!audioMuto()); sincronizzaMuto(); sincronizzaAllarmi(); });
-  sincronizzaMuto();
-
-  return el('div.card', {}, [
-    el('div.row', {}, [
-      el('p.lbl', { style: { margin: '0' }, text: 'Toni del monitor' }),
-      el('span.spacer'),
-      btnMuto,
-    ]),
-    el('p', { style: { color: 'var(--ink-3)', fontSize: '14px', margin: '8px 0 12px' },
-      text: 'Sono generati dal browser, non registrati: stesse frequenze e stessi ritmi del monitor di bordo. Ascoltali isolati finché non li riconosci a orecchio.' }),
-    el('div.row', {}, [
-      el('span.lbl', { style: { margin: '0' }, text: 'Saturazione' }),
-      spo2, spo2Txt,
-    ]),
-    el('div.row', { style: { marginTop: '12px' } }, [
-      btnBattito, btnAllarmeAlto, btnAllarmeMedio, btnCarica, btnMetronomo, btnNibp,
-    ]),
-    el('p', { style: { marginTop: '12px' } }, [
-      el('small', { text: 'Il tono del battito scende a scatti con la saturazione: 800 Hz sopra il 98%, 200 Hz sotto l\'85%. In fibrillazione e in asistolia il monitor tace, ed è quel silenzio il segnale.' }),
-    ]),
-  ]);
-}
-
-/* ============================== VISTA ================================ */
+/* ------------------------------ vista ------------------------------- */
 export function render() {
-  return el('div.view', {}, [
+  stato = { ritmo: 'sinusale', elettrodi: false, saturimetro: false, pa: null };
+  lp = creaLifepak({ energia: 200 });
+  n = { spiega: el('div') };
+
+  const vista = el('div.view.lp-pagina', {}, [
     el('div.view-head', {}, [
-      el('h2', { text: 'Monitor' }),
-      el('p', { text: 'I ritmi che devi saper riconoscere, l\'ECG a dodici derivazioni da acquisire e stampare, e i pattern respiratori che cambiano la condotta. Il tracciato scorre come su un monitor vero: guarda la forma, non solo il numero.' }),
+      el('h1', { text: 'LIFEPAK 15' }),
+      el('p', { text: 'Il monitor di bordo. Collega gli elettrodi, metti il saturimetro, misura la pressione: ogni numero compare quando il suo cavo è collegato, come sul dispositivo.' }),
     ]),
-    el('div.grid', {}, [ecgCard(), suoniCard(), ecg12Card(), breathCard()]),
+    el('div.lp-banco', {}, [
+      el('div.lp-strumento', {}, [lp.schermo, comandi()]),
+      el('section.card.lp-lato', {}, [sceltaRitmo(), n.spiega]),
+    ]),
+    el('div.grid.g-2even', {}, [schedaToni(), schedaEcg12()]),
   ]);
+
+  mount(n.spiega, spiegazione(stato.ritmo));
+  ridisegna();
+  ansaOra = setInterval(ridisegna, 1000);
+  return vista;
 }
 
 export function destroy() {
-  chiusureSuoni.forEach((fn) => fn());
-  chiusureSuoni = [];
-  fermaAllarme();
-  fermaMetronomo();
-  fermaCarica();
-  scope?.destroy(); scope = null;
-  breath?.destroy(); breath = null;
+  clearInterval(ansaOra);
+  clearTimeout(attesaNibp);
+  ansaOra = null;
+  attesaNibp = null;
+  lp?.distruggi();
+  lp = null;
+  chiudiSchede();
+  stato = null;
+  n = null;
 }

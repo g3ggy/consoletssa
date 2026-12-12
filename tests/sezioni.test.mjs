@@ -39,6 +39,7 @@ test('gli indirizzi vecchi portano da qualche parte', () => {
   assert.equal(risolviAlias('simulazioni'), 'turno');
   assert.equal(risolviAlias('progressi'), 'turno');
   assert.equal(risolviAlias('studio'), 'studio');
+  assert.equal(risolviAlias('bordo'), 'tablet');
   const rotte = rotteDelleSezioni();
   Object.entries(ALIAS).forEach(([da, a]) => {
     assert.ok(rotte.includes(a), `#/${da} rimanda a #/${a}, che non esiste`);
@@ -50,9 +51,12 @@ test('l\'intervento sta nel turno, gli scenari a domande negli esercizi', () => 
   assert.equal(sezioneDi('intervento').chiave, 'turno');
   assert.equal(sezioneDi('scenari').chiave, 'esercizi');
   assert.equal(sezioneDi('ripasso').chiave, 'esercizi');
+  assert.equal(sezioneDi('ritmi').chiave, 'esercizi');
   assert.equal(sezioneDi('corpo').chiave, 'manuale');
   assert.equal(sezioneDi('studio').chiave, 'manuale');
   assert.equal(sezioneDi('monitor').chiave, 'bordo');
+  assert.equal(sezioneDi('codici').chiave, 'bordo');
+  assert.equal(sezioneDi('tablet').chiave, 'bordo');
   assert.equal(sezioneDi('simulazioni').chiave, 'turno');
 });
 
@@ -66,6 +70,7 @@ test('il titolo della scheda dice dove sei', () => {
   assert.equal(titoloDi('corpo'), 'Corpo · Manuale');
   assert.equal(titoloDi('intervento'), 'Intervento · Turno');
   assert.equal(titoloDi('simulazioni'), 'Turno');
+  assert.equal(titoloDi('codici'), 'Codici · Bordo');
 });
 
 test('le sezioni non si possono modificare per sbaglio', () => {

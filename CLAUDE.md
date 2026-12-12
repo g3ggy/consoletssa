@@ -61,12 +61,16 @@ assets/js/
     impostazioni.js   il <dialog>: aspetto (automatico, giorno, notte) e versione
     tema.js           scrive il tema nel <meta name="color-scheme">
     mazzo.js          un giro di carte: quella che non sai torna in fondo. Pura
+    capitoli.js       l'indice del manuale, le parti, le missioni di un capitolo. Pura
+    ricerca-codici.js cercare sul foglio dei codici, per parola o per cifre. Pura
+    sintesi.js        leggere il giudizio di sintesi del cartellino (SC01G). Pura
+    quiz-ritmi.js     il ritmo dopo e il conto della visita. Pura
     dom.js  ui.js     el() / $() e i mattoncini dell'interfaccia
     waveform.js       canvas che scorrono (ECG, pleth, respiro) + createCanvasHost
     lifepak.js        schermo del LIFEPAK 15: 3 riquadri, tracciati, allarmi
     suoni.js          sintesi Web Audio dei toni del monitor (IEC 60601-1-8)
     ecg12.js          12 derivazioni su carta millimetrata, stampabile
-    cartellino.js     replica del cartellino di CO118, dentro il tablet di bordo
+    cartellino.js     il cartellino di CO118 col giudizio di sintesi, dentro il tablet
     sim-engine.js     motore a turni, logica pura, testato
     fisiologia.js     riserve → allarme → compenso → parametri visibili. Pura
     anamnesi.js       chi risponde, cosa dice, cosa rivela. Logica pura
@@ -87,18 +91,25 @@ assets/js/
     presidi.js        le famiglie dei presidi: Guedel, sondini, ossigeno, aghi
     classi-patologia.js  le diciassette classi della scheda ARES 118
     codici-soccorso.js   il foglio dei codici della scheda: strutture, reparti, prestazioni, dinamiche, condizioni
+    luoghi-evento.js  le sette lettere del luogo della scheda ARES
+    guida-cartellino.js  il cartellino d'esempio del tablet e come si legge
     scenari.js        i 12 scenari a domande (motore vecchio)
     scenari-arrivo.js arrivo/situazione/azioniSbagliate/deriva per ogni scenario
     azioni.js         catalogo azioni della palette
     carte.js  carte-autoverifica.js  cartellini.js  anatomy.js
   modules/            una vista ciascuno
-    studio corpo monitor intervento debriefing ripasso
+    studio corpo intervento debriefing ripasso
+    monitor.js        il LIFEPAK da toccare (Bordo); toni ed ECG in monitor-schede.js
+    tablet.js codici.js  il tablet col cartellino; il foglio dei codici (Bordo)
+    ritmi.js          riconoscere i ritmi e il respiro (Esercizi)
     simulazioni.js    la lobby: per ora è la pagina del Turno (#/turno)
     scenari.js        il banco a domande, in una pagina sua
     intervento-palette.js  la palette delle azioni, staccata da intervento.js
 tests/                node --test, solo logica pura (niente DOM)
 vendor/               three.js r160 + GLTFLoader, copiati dentro
 content/manuale.md    il manuale che il modulo Studio legge
+assets/css/           un foglio per sezione: manuale bordo esercizi debriefing turno,
+                      più lifepak e intervento; mobile.css tiene solo il tocco
 ```
 
 Due motori di simulazione convivono:
@@ -289,7 +300,7 @@ ricarica-e-svuota-cache, ma la cura è bumpare sempre tutti e tre i punti.
   rovescia che scorre da solo non esiste e non si può disegnare con un
   `setInterval`. Per questo il riquadro della squadra dice «gli restano
   40s» e non «40s».
-- **`modules/scenari.js` è a 902 righe, oltre le 800**: è il motore
+- **`modules/scenari.js` è a 880 righe, oltre le 800**: è il motore
   vecchio, che in 1.16.0 ha traslocato lì da `simulazioni.js` senza essere
   migliorato. Non vale la pena rattoppare un file destinato a sparire —
   cala da solo a ogni scenario convertito — ma se proprio ci deve entrare
@@ -401,10 +412,13 @@ ricarica-e-svuota-cache, ma la cura è bumpare sempre tutti e tre i punti.
   e sul telefono si nascondono con lo **stesso** selettore. Con uno più
   debole tornano dentro la barra in basso, che diventa alta trecento punti.
   `tests/stili.test.mjs` lo presidia.
-- **Nel guscio niente maiuscoletto né `var(--mono)`/`var(--disp)`**: i due
-  nomi esistono ancora solo perché i fogli dei moduli li usano, e puntano
-  al carattere di sistema. `tests/faccia.test.mjs` presidia `base.css` e
-  `app.css`; i moduli si ripassano nella fase 2.
+- **Niente maiuscoletto in nessun foglio, e niente `--mono`/`--disp`**: i
+  due nomi non esistono più. Le scritte del LIFEPAK e del cartellino sono
+  in maiuscolo nel testo, come sullo schermo vero, non per una regola.
+  `tests/faccia.test.mjs` legge tutti i fogli della cartella e gli stili
+  in linea dei moduli. Le stringhe che erano scritte in minuscolo perché
+  il CSS le alzava («prima di toccarlo») sono state riscritte: una nuova
+  etichetta si scrive già con la maiuscola.
 - **Per provare in locale `python3 -m http.server` non basta più**: la sua
   coda di connessioni è di cinque, e quando Chrome chiede i quindici moduli
   di `main.js` insieme qualcuna viene resettata. Il modulo che manca non dà
@@ -412,6 +426,46 @@ ricarica-e-svuota-cache, ma la cura è bumpare sempre tutti e tre i punti.
   coda a 128. Su GitHub Pages il problema non c'è.
 
 ---
+
+- **Ogni file JS o CSS nuovo va nella cache di `sw.js`, e ogni foglio
+  nuovo in `index.html`.** `tests/sw.test.mjs` lo controlla: senza, il
+  modulo arriva solo dalla rete, e offline la pagina si rompe.
+- **Il cartellino parla coi codici della scheda.** In `data/cartellini.js`
+  ogni caso dichiara `luogo` (la lettera, `data/luoghi-evento.js`) e
+  `classe` (C01…C20): il giudizio di sintesi si compone da lì, e il test
+  lo rilegge con `leggiSintesi`. Il `motivo` è la nota della centrale in
+  stampatello, che sul tablet sta nelle note dello SCENARIO; `vede` (SI,
+  NO o trattino) è «Vede accaduto», spesso vuoto anche sul tablet vero.
+- **Il cartellino d'esempio del tablet non è una missione**, e non deve
+  diventarlo: chi legge la guida conoscerebbe la chiamata prima di
+  partire. `tests/cartellini.test.mjs` lo controlla.
+- **Sotto gli 820 punti, dentro la cornice, il cartellino non si vede**:
+  c'è il bottone che lo apre, col giudizio di sintesi sopra. A schermo
+  pieno è un `<dialog>` con «Chiudi» in testa (in fondo, `showModal()` ci
+  metteva il fuoco e il foglio si apriva già scorso alla fine) e si
+  chiude da solo a ogni cambio d'indirizzo: su iOS il gesto indietro è
+  la cronologia, non la chiusura del dialogo.
+- **Le classi del LIFEPAK (`lp-*` in `lifepak.css`) non si riusano nei
+  fogli delle pagine.** `lifepak.css` carica dopo e vince in silenzio:
+  `.lp-riga` delle schede sotto il monitor diventava la griglia da 10 px
+  dei riquadri. Le schede usano `sch-*`, e `tests/stili.test.mjs` vieta a
+  `bordo.css` di cominciare una regola con una classe di `lifepak.css`.
+- **I rimandi interni del manuale (`[capitolo 10](#10)`) diventano
+  `#/studio/cap-10`** in `renderMarkdown`: col routing su hash `#10`
+  sarebbe una pagina chiamata «10», e si finiva sul Turno.
+  `tests/capitoli.test.mjs` controlla che ogni rimando arrivi a un
+  capitolo che c'è.
+- **Il capitolo ha il titolo in `h1`, e le sezioni salgono di un
+  livello** (`renderMarkdown(testo, { alza: 1 })`: `###` → `h2`); la
+  classe `.prose.capitolo` le tiene della misura di prima.
+- **Uno spiraglio sotto la testata lascia vedere le righe**: la barra
+  appiccicata dei codici si ferma qualche punto PIÙ IN ALTO della
+  testata, non più in basso — la testata le sta sopra.
+- **Gli scostamenti per il telefono stanno nel foglio del modulo**, non
+  in `mobile.css`, che tiene solo le regole del tocco.
+- **`.dbox > .t`, non `.dbox .t`**: i tempi della linea del tempo negli
+  scenari sono `span.t`, e il selettore discendente li faceva diventare
+  titoli.
 
 ## Cosa resta da fare
 
@@ -533,16 +587,28 @@ riscritto e i codici sono già fatti. Specifica e ordine delle fasi:
 
 - `docs/superpowers/specs/2026-12-12-rinnovo-design.md`
 
-**Fatta la fase 1 (12 dicembre 2026), non ancora pubblicata.** La faccia
-nuova sui token e il guscio a quattro sezioni: carta e inchiostro con
-`light-dark()`, font di sistema e manuale in serif a 18 px, tema che segue
-il telefono con giorno e notte fissabili dalle impostazioni, zone sicure,
-manifest e icone sulla carta, progressi tolti. Esce insieme alla fase 2
-come **2.0.0**: fino ad allora `versione.js` e `sw.js` restano a 1.16.0.
-I moduli hanno ancora i loro fogli vecchi (maiuscoletto, pillole): è la
-fase 2. Piano, con gli scostamenti trovati provando:
+**Fatte le fasi 1 e 2 (12 dicembre 2026): sono la 2.0.0**, già scritta in
+`versione.js` e `sw.js` ma **non ancora pubblicata** (commit e push li
+decide l'autore). La faccia nuova sui token e il guscio a quattro sezioni
+(fase 1), poi i moduli uno a uno (fase 2): il manuale a due pagine con
+l'indice per parti e il rimando alle missioni; Bordo con il tablet e la
+guida al giudizio di sintesi, il LIFEPAK da toccare e il foglio dei codici
+con la ricerca; Esercizi con le carte, i ritmi e gli scenari a domande; il
+debriefing coi titoli veri. `modules.css` non c'è più. Piani, con gli
+scostamenti trovati provando:
 
 - `docs/superpowers/plans/2026-12-12-guscio-e-faccia.md`
+- `docs/superpowers/plans/2026-12-12-moduli-faccia-nuova.md`
+
+Prossimo: la fase 3, l'intervento da telefono (foglio bloccante, striscia
+del monitor). Il primo dei tre difetti di agosto — il cartellino monco
+nella cornice — è già sistemato nella fase 2.
+
+**Da far decidere all'autore** (lasciato com'era): sul LIFEPAK di Bordo la
+fibrillazione e l'asistolia mostrano la frequenza a trattini e non fanno
+suonare l'allarme, perché il monitor conta solo i QRS. Il manuale del
+LIFEPAK in `tmp/lifepack15` è in foto, non in testo: se il dispositivo vero
+allarma in asistolia (frequenza 0) o in FV, va cambiato `monitor.js`.
 
 La **scheda ARES compilabile** — le diciassette classi nascono in 1.12.0 e
 servono lì — entra nel turno, a fine missione. L'**inventario sfogliabile** dello

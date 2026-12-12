@@ -30,7 +30,7 @@ function renderCarta() {
   if (!carta) return;
   mount(nodi.meta,
     el('span', { text: carta.tema }),
-    el('span', { text: `carta ${mazzo.i + 1} di ${mazzo.coda.length}` }));
+    el('span', { text: `Carta ${mazzo.i + 1} di ${mazzo.coda.length}` }));
   nodi.q.textContent = carta.q;
   nodi.a.textContent = carta.a;
   nodi.a.hidden = true;
@@ -39,11 +39,18 @@ function renderCarta() {
   nodi.capBtn.onclick = () => navigate('studio', carta.cap);
 }
 
+const etichettaRisposte = (k) => `${k} ${k === 1 ? 'risposta' : 'risposte'}`;
+
 function valuta(esito) {
   mazzo = rispondi(mazzo, esito);
-  nodi.count.textContent = `${mazzo.fatte} risposte`;
+  nodi.count.textContent = etichettaRisposte(mazzo.fatte);
   if (finito(mazzo)) fineGiro();
-  else renderCarta();
+  else {
+    renderCarta();
+    /* il tasto della valutazione si nasconde con il fuoco sopra: si torna
+       a «Mostra la risposta», senza scorrere via dalla carta */
+    nodi.showBtn.focus({ preventScroll: true });
+  }
 }
 
 function fineGiro() {
@@ -52,33 +59,37 @@ function fineGiro() {
     ? `Hai detto «non la sapevo» ${n} ${n === 1 ? 'volta' : 'volte'}: quelle carte le hai riviste prima di finire.`
     : 'Le sapevi tutte al primo colpo.';
   mount(nodi.cardHost, el('div.fcard', {}, [
-    el('p.meta', {}, [el('span', { text: 'giro finito' })]),
+    el('p.meta', {}, [el('span', { text: 'Giro finito' })]),
     el('p.q', { text: `${mazzo.carte} carte ripassate.` }),
     el('p.a', { text: bilancio }),
   ]));
   mount(nodi.actions,
     el('button.btn.pri', { type: 'button', onclick: avvia }, [icon('refresh'), 'Un altro giro']),
     el('button.btn', { type: 'button', onclick: () => navigate('turno') }, ['Vai al turno']));
+  nodi.actions.querySelector('button').focus({ preventScroll: true });
 }
 
 function avvia() {
-  mazzo = nuovoMazzo(carteDelGruppo().map((c) => c.id), shuffle);
-  nodi.count.textContent = '0 risposte';
+  const carte = carteDelGruppo();
+  mazzo = nuovoMazzo(carte.map((c) => c.id), shuffle);
+  nodi.totale.textContent = `${carte.length} carte, mescolate a ogni giro`;
+  nodi.count.textContent = etichettaRisposte(0);
   mount(nodi.cardHost, nodi.card);
   mount(nodi.actions, nodi.showBtn, nodi.grade, nodi.capBtn);
   renderCarta();
 }
 
-function chipGruppi() {
-  const chips = GRUPPI.map((g) => el('button.chip', {
-    type: 'button', 'aria-pressed': String(gruppo === g.id), 'data-g': g.id,
-    onclick: () => {
-      gruppo = g.id;
-      chips.forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.g === g.id)));
-      avvia();
-    },
-  }, [`${g.label} · ${CARTE.filter(g.filtro).length}`]));
-  return chips;
+function sceltaGruppo() {
+  return el('fieldset', {}, [
+    el('legend.sr-only', { text: 'Quali carte' }),
+    el('div.segmentato', {}, GRUPPI.map((g) => el('label', {}, [
+      el('input', {
+        type: 'radio', name: 'car-gruppo', value: g.id, checked: gruppo === g.id || undefined,
+        onchange: () => { gruppo = g.id; avvia(); },
+      }),
+      g.label,
+    ]))),
+  ]);
 }
 
 export function render() {
@@ -88,13 +99,14 @@ export function render() {
   const card = el('div.fcard', {}, [meta, q, a]);
   const showBtn = el('button.btn.pri', { type: 'button' }, [icon('info'), 'Mostra la risposta']);
   const grade = el('div.grade', { hidden: true }, [
-    el('button.btn.g1', { type: 'button', onclick: () => valuta('no') }, ['Non la sapevo']),
-    el('button.btn.g3', { type: 'button', onclick: () => valuta('si') }, ['La sapevo']),
+    el('button.btn', { type: 'button', onclick: () => valuta('no') }, ['Non la sapevo']),
+    el('button.btn', { type: 'button', onclick: () => valuta('si') }, ['La sapevo']),
   ]);
   showBtn.addEventListener('click', () => {
     a.hidden = false;
     showBtn.hidden = true;
     grade.hidden = false;
+    grade.querySelector('button').focus({ preventScroll: true });
   });
 
   nodi = {
@@ -102,22 +114,23 @@ export function render() {
     cardHost: el('div'),
     capBtn: el('button.btn.sm', { type: 'button' }, ['Apri il capitolo']),
     actions: el('div.grid'),
-    count: el('span', { class: 'lbl', style: { margin: '0' }, text: '0 risposte' }),
+    totale: el('span'),
+    count: el('span'),
   };
 
-  const view = el('div.view', {}, [
+  const view = el('div.view.car', {}, [
     el('div.view-head', {}, [
-      el('h2', { text: 'Carte' }),
+      el('h1', { text: 'Carte' }),
       el('p', { text: 'Domande secche sui punti che vengono chiesti. Rispondi a mente, poi guarda la risposta: quella che non sapevi torna in fondo al mazzo, e la rivedi prima di finire.' }),
     ]),
-    el('div.card.tight', { style: { marginBottom: '16px' } }, [
-      el('div.row', {}, [
-        el('span.lbl', { style: { margin: '0' }, text: `${CARTE.length} carte, mescolate a ogni giro` }),
+    el('div.car-barra', {}, [
+      sceltaGruppo(),
+      el('div.car-conta', {}, [
+        nodi.totale,
         el('span.spacer'),
         nodi.count,
         el('button.btn.sm', { type: 'button', onclick: avvia }, [icon('refresh'), 'Rimescola']),
       ]),
-      el('div.row', { style: { marginTop: '10px' } }, chipGruppi()),
     ]),
     el('div.drill', {}, [nodi.cardHost, nodi.actions]),
   ]);

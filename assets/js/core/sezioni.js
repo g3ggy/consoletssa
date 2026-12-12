@@ -26,9 +26,14 @@ export const SEZIONI = Object.freeze([
     figlie: [{ rotta: 'intervento', etichetta: 'Intervento' }],
   },
   {
-    /* Il foglio dei codici e la guida al cartellino arrivano nella fase 2 */
+    /* Gli strumenti veri, nell'ordine in cui servono quando suona il
+       tablet: il cartellino, il monitor, i codici per la scheda. */
     chiave: 'bordo', etichetta: 'Bordo', icona: 'monitor',
-    voci: [{ rotta: 'monitor', etichetta: 'LIFEPAK' }],
+    voci: [
+      { rotta: 'tablet', etichetta: 'Tablet' },
+      { rotta: 'monitor', etichetta: 'LIFEPAK' },
+      { rotta: 'codici', etichetta: 'Codici' },
+    ],
   },
   {
     chiave: 'manuale', etichetta: 'Manuale', icona: 'manuale',
@@ -36,7 +41,13 @@ export const SEZIONI = Object.freeze([
   },
   {
     chiave: 'esercizi', etichetta: 'Esercizi', icona: 'esercizi',
-    voci: [{ rotta: 'ripasso', etichetta: 'Carte' }, { rotta: 'scenari', etichetta: 'Scenari a domande' }],
+    voci: [
+      { rotta: 'ripasso', etichetta: 'Carte' },
+      { rotta: 'ritmi', etichetta: 'Ritmi' },
+      /* «Scenari» e non «Scenari a domande»: tre voci in un selettore
+         largo 366 punti, e la pagina dice già cosa sono. */
+      { rotta: 'scenari', etichetta: 'Scenari' },
+    ],
   },
 ].map(congela));
 
@@ -46,7 +57,7 @@ export const SEZIONI = Object.freeze([
 export const ALIAS = Object.freeze({
   simulazioni: 'turno',
   progressi: 'turno',
-  bordo: 'monitor',
+  bordo: 'tablet',
   manuale: 'studio',
   esercizi: 'ripasso',
 });

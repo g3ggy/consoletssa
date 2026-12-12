@@ -202,6 +202,14 @@ export function creaLifepak(opzioni = {}) {
       canvasPleth.classList.add('attiva');
     },
 
+    /** Il saturimetro tolto dal dito, o un dito senza polso: niente onda,
+        e il riquadro torna ai trattini. */
+    scollegaSpo2() {
+      plethScope?.destroy();
+      plethScope = null;
+      canvasPleth.classList.remove('attiva');
+    },
+
     /* La traccia segue la frequenza che cambia, non quella d'inizio. */
     setFrequenzaPleth(frequenza) { plethScope?.setRate(frequenza); },
 

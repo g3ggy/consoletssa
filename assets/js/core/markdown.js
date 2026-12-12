@@ -23,7 +23,12 @@ function inline(src) {
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     .replace(/(^|[\s(])\*([^*\n]+)\*/g, '$1<em>$2</em>')
     .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_, text, href) => {
-      const safe = /^(https?:|#|\.\/|\/)/.test(href) ? href : '#';
+      /* Col router a hash un'ancora nuda è il nome di una pagina: `#10`
+         cadrebbe sul Turno. Il manuale scrive così i rimandi fra capitoli
+         (stessa trappola di `#contenuto`), e qui diventano la strada vera. */
+      const aCapitolo = href.match(/^#(\d+)$/);
+      const dest = aCapitolo ? `#/studio/cap-${aCapitolo[1]}` : href;
+      const safe = /^(https?:|#|\.\/|\/)/.test(dest) ? dest : '#';
       const ext = /^https?:/.test(safe);
       return `<a href="${safe}"${ext ? ' target="_blank" rel="noopener"' : ''}>${text}</a>`;
     });
@@ -53,8 +58,11 @@ function quoteClass(text) {
   return '';
 }
 
-/** Converte un blocco markdown in HTML. */
-export function renderMarkdown(src) {
+/** Converte un blocco markdown in HTML.
+ *  `alza` fa salire i titoli di rango (### diventa h2 con 1): dentro una pagina che ha già il
+ *  suo h1, i `###` del capitolo devono essere h2, non saltare a h3. Mai
+ *  sopra h2 e mai sotto h6. */
+export function renderMarkdown(src, { alza = 0 } = {}) {
   const lines = String(src).replace(/\r\n?/g, '\n').split('\n');
   const out = [];
   let i = 0;
@@ -79,7 +87,7 @@ export function renderMarkdown(src) {
     // heading
     const h = line.match(/^(#{1,6})\s+(.*)$/);
     if (h) {
-      const lvl = h[1].length;
+      const lvl = alza ? Math.min(6, Math.max(2, h[1].length - alza)) : h[1].length;
       const text = h[2].trim();
       const id = slugify(text);
       out.push(`<h${lvl} id="${id}">${inline(text)}</h${lvl}>`);
@@ -112,7 +120,7 @@ export function renderMarkdown(src) {
         buf.push(lines[i].replace(/^\s*>\s?/, ''));
         i += 1;
       }
-      const inner = renderMarkdown(buf.join('\n'));
+      const inner = renderMarkdown(buf.join('\n'), { alza });
       out.push(`<blockquote${quoteClass(buf.join(' '))}>${inner}</blockquote>`);
       continue;
     }
@@ -176,12 +184,14 @@ export function parseManual(src) {
   const lines = String(src).replace(/\r\n?/g, '\n').split('\n');
   const chapters = [];
   let part = 'Introduzione';
+  let parteTitolo = '';
+  let titoloInArrivo = false;
   let current = null;
   const intro = [];
 
   const push = () => {
     if (current) {
-      current.markdown = current.buf.join('\n').trim();
+      current.markdown = senzaCoda(current.buf.join('\n'));
       delete current.buf;
       chapters.push(current);
     }
@@ -189,7 +199,21 @@ export function parseManual(src) {
 
   for (const line of lines) {
     const partMatch = line.match(/^#\s+PARTE\s+(\d+)\s*$/i);
-    if (partMatch) { part = `Parte ${partMatch[1]}`; continue; }
+    if (partMatch) {
+      part = `Parte ${partMatch[1]}`;
+      parteTitolo = '';
+      titoloInArrivo = true;
+      continue;
+    }
+    /* Il nome della parte sta sulla riga `# …` subito sotto `# PARTE n`.
+       Prima finiva in coda al capitolo precedente: il 17 si chiudeva con
+       un titolo enorme che era della parte dopo. */
+    if (titoloInArrivo && /^#\s+/.test(line)) {
+      parteTitolo = line.replace(/^#\s+/, '').trim();
+      titoloInArrivo = false;
+      continue;
+    }
+    if (line.trim()) titoloInArrivo = false;
 
     const chapMatch = line.match(/^##\s+(\d+)\.\s+(.*)$/);
     if (chapMatch) {
@@ -199,12 +223,13 @@ export function parseManual(src) {
         title: chapMatch[2].trim(),
         slug: `cap-${chapMatch[1]}`,
         part,
+        parteTitolo,
         buf: [],
       };
       continue;
     }
 
-    // titolo di parte descrittivo subito dopo `# PARTE n`
+    // titolo del manuale, prima del primo capitolo
     if (/^#\s+/.test(line) && current === null) { intro.push(line); continue; }
 
     if (current) current.buf.push(line);
@@ -218,6 +243,15 @@ export function parseManual(src) {
   });
 
   return { chapters, intro: intro.join('\n') };
+}
+
+/* In fondo a ogni capitolo il file ha il separatore e l'ancora del
+   capitolo dopo: servono a chi legge il .md, non alla pagina, dove
+   lascerebbero una riga orizzontale appesa sotto l'ultimo paragrafo. */
+function senzaCoda(testo) {
+  const righe = testo.split('\n');
+  while (righe.length && /^\s*(---|<a name="[^"]*"><\/a>)?\s*$/.test(righe[righe.length - 1])) righe.pop();
+  return righe.join('\n').trim();
 }
 
 /** Estrae uno snippet attorno alla prima occorrenza del termine. */

@@ -20,6 +20,8 @@ const PATHS = {
   moon: '<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/>',
   next: '<path d="M5 12h14M13 6l6 6-6 6"/>',
   prev: '<path d="M19 12H5M11 18l-6-6 6-6"/>',
+  indietro: '<path d="M15 6l-6 6 6 6"/>',
+  avanti: '<path d="M9 6l6 6-6 6"/>',
   check: '<path d="m4 12.5 5 5L20 6.5"/>',
   refresh: '<path d="M20 11A8 8 0 1 0 18 16"/><path d="M20 5v6h-6"/>',
   play: '<path d="M7 4.5v15l13-7.5Z"/>',
@@ -39,6 +41,30 @@ export function icon(name, cls = '') {
   if (cls) svg.setAttribute('class', cls);
   svg.innerHTML = PATHS[name] || PATHS.info;
   return svg;
+}
+
+/* --------------------------- campo di ricerca ----------------------- */
+/**
+ * Una casella di ricerca con l'etichetta in vista, dentro <search>
+ * (guida forms di Modern Web Guidance). Niente correzione automatica:
+ * si cercano nomi e codici, non frasi. Invio chiude la tastiera, e
+ * aspetta che chi scrive con un metodo di composizione abbia finito.
+ *
+ * @param {{ id: string, etichetta: string, segnaposto?: string,
+ *           valore?: string, oninput: (testo: string) => void }} opzioni
+ */
+export function campoCerca({ id, etichetta, segnaposto = '', valore = '', oninput }) {
+  const input = el('input', {
+    id, type: 'search', value: valore, placeholder: segnaposto,
+    autocomplete: 'off', autocorrect: 'off', autocapitalize: 'none', spellcheck: 'false',
+    enterkeyhint: 'search',
+    oninput: (e) => oninput(e.target.value),
+    onkeydown: (e) => { if (e.key === 'Enter' && !e.isComposing) e.target.blur(); },
+  });
+  return el('search.cerca', {}, [
+    el('label', { for: id, text: etichetta }),
+    el('div.cerca-campo', {}, [icon('search'), input]),
+  ]);
 }
 
 /* ---------------------------- notifiche ----------------------------- */

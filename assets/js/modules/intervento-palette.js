@@ -54,7 +54,7 @@ function pannelloAnamnesi(ctx) {
   const righe = sim.domandeDisponibili().map((d) => rigaDomanda(ctx, d));
 
   return el('div.anam', {}, [
-    el('div.anam-head', {}, [el('span', { text: 'parli con' }), barra]),
+    el('div.anam-head', {}, [el('span', { text: 'Parli con' }), barra]),
     ...righe,
   ]);
 }
@@ -90,7 +90,7 @@ function rigaAzione(ctx, az, onScegli) {
   }, [testo]));
 
   if (!principale) {
-    bottoni.append(el('span.badge.b-no', { text: 'occupati' }));
+    bottoni.append(el('span.badge.b-no', { text: 'Occupati' }));
   } else if (servono > 1 || az.tuttaLaSquadra) {
     /* Quando la manovra prende più di una persona non c'è niente da
        scegliere: si fa in due, o la fa la squadra. Il bottone dice

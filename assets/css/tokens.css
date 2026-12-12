@@ -69,11 +69,6 @@
   --body: -apple-system, system-ui, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
   --serif: ui-serif, 'New York', Georgia, 'Times New Roman', serif;
   --codice: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-  /* Il condensato dei titoli e il monospazio delle etichette non ci sono
-     più. I due nomi restano perché i fogli dei moduli li usano ancora
-     (li ripassa la fase 2 del rinnovo): puntano al carattere di sistema. */
-  --disp: var(--body);
-  --mono: var(--body);
 
   /* In rem: se nelle impostazioni del telefono il testo è più grande,
      cresce anche qui (guida respect-os-text-scale). */

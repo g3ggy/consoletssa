@@ -10,12 +10,15 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import { CHIAVE } from '../assets/js/core/preferenze.js';
 
 const testo = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
 const TOKENS = testo('assets/css/tokens.css');
-const FOGLI = ['tokens.css', 'base.css', 'app.css', 'modules.css', 'lifepak.css', 'intervento.css', 'mobile.css'];
+/* Tutti i fogli della cartella, non un elenco scritto a mano: uno
+   nuovo entra nei controlli da solo, uno cancellato ne esce. */
+const FOGLI = readdirSync(new URL('../assets/css/', import.meta.url))
+  .filter((f) => f.endsWith('.css')).sort();
 
 /** [giorno, notte] di un token scritto come light-dark(#xxxxxx, #yyyyyy). */
 function coppia(nome) {
@@ -86,11 +89,24 @@ test('il manuale si legge in serif, a 18 px', () => {
   assert.match(prosa, /font-size:\s*var\(--fs-prosa\)/);
 });
 
-test('niente maiuscoletto e niente monospazio decorativo nel guscio', () => {
-  ['base.css', 'app.css'].forEach((f) => {
+test('niente maiuscoletto e niente monospazio decorativo, in nessun foglio', () => {
+  /* Le scritte del LIFEPAK e del cartellino sono in maiuscolo perché
+     così sono scritte nel testo, come sullo schermo vero: nessuna regola
+     le trasforma. */
+  FOGLI.forEach((f) => {
     const css = testo(`assets/css/${f}`);
     assert.doesNotMatch(css, /text-transform:\s*uppercase/, `${f}: maiuscoletto`);
     assert.doesNotMatch(css, /var\(--mono\)|var\(--disp\)/, `${f}: usa ancora i caratteri di prima`);
+  });
+  assert.doesNotMatch(TOKENS, /--mono:|--disp:/, 'i nomi dei caratteri di prima sono ancora definiti');
+});
+
+test('nemmeno negli stili scritti nel JavaScript', () => {
+  ['modules', 'core'].forEach((dir) => {
+    const cartella = new URL(`../assets/js/${dir}/`, import.meta.url);
+    readdirSync(cartella).filter((f) => f.endsWith('.js')).forEach((f) => {
+      assert.doesNotMatch(testo(`assets/js/${dir}/${f}`), /textTransform|var\(--mono\)|var\(--disp\)/, `${dir}/${f}`);
+    });
   });
 });
 

@@ -176,7 +176,8 @@ export const CARTE_IDS = CARTE.map((c) => c.id);
 
 /** Sottoinsiemi utili: il mazzo intero, oppure solo le domande d'esame. */
 export const GRUPPI = [
-  { id: 'tutte', label: 'Tutto il mazzo', filtro: () => true },
+  /* Etichette corte: stanno in un selettore a tre segmenti sul telefono. */
+  { id: 'tutte', label: 'Tutte', filtro: () => true },
   { id: 'chiave', label: 'Punti chiave', filtro: (c) => !c.parte },
-  { id: 'esame', label: 'Domande di autoverifica', filtro: (c) => Boolean(c.parte) },
+  { id: 'esame', label: 'Autoverifica', filtro: (c) => Boolean(c.parte) },
 ];

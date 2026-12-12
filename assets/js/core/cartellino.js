@@ -1,122 +1,150 @@
 /* =====================================================================
-   cartellino.js — il cartellino della centrale, come appare sul tablet
-   di bordo. Ricalca il CARTELLINO DI CO118 del Toughbook: intestazione,
-   criticità a destra, campi in colonna, riquadro SCENARIO in fondo.
+   cartellino.js — il cartellino della Centrale, come appare sul tablet
+   di bordo: il CARTELLINO DI CO118 del Toughbook.
 
-   Con `{ cornice: true }` si mette anche dentro il tablet vero — un
-   Panasonic FZ-G1 — che è dove il cartellino si legge sul mezzo.
+   Dall'alto: l'ente, il DETTAGLIO INTERVENTO col giudizio di sintesi in
+   tre caselle (luogo, patologia, criticità), le note, l'indirizzo; poi
+   lo SCENARIO, dove le stesse tre cose stanno attaccate in un codice
+   solo — SC01G — e la Centrale lascia le sue note in stampatello.
+   Ricalcato sulle foto del tablet vero, con dati inventati.
+
+   Con `{ cornice: true }` sta dentro il Toughpad. Sotto gli 820 punti,
+   dentro la cornice, il cartellino non si mostra: c'è il bottone che lo
+   apre a schermo pieno, col giudizio di sintesi sopra. Un foglio
+   tagliato in un buco di trecento punti sembra rotto, non piccolo.
    ===================================================================== */
 
 import { el } from './dom.js';
 import { cartellinoDi, CRITICITA_ESTESA } from '../data/cartellini.js';
 
-const riga = (etichetta, valore, larga = false) => el(`div.crt-riga${larga ? '.larga' : ''}`, {}, [
+const riga = (etichetta, valore) => el('div.crt-riga', {}, [
   el('span.crt-lab', { text: etichetta }),
   el('span.crt-val', { text: valore || '-' }),
 ]);
 
+const sezione = (titolo) => el('div.crt-sezione', { text: titolo });
+
+const pieno = (c, testo, classe = '') => el(`span.crt-val.crt-pieno.crt-${c.criticita}${classe}`, {
+  text: testo, title: `Codice ${CRITICITA_ESTESA[c.criticita].toLowerCase()}`,
+});
+
+/** Le tre caselle del giudizio di sintesi, come sul tablet. */
+function sintesiInTre(c) {
+  const casella = (etichetta, valore) => el('div.crt-casella', {}, [
+    el('span.crt-lab', { text: etichetta }),
+    valore,
+  ]);
+  return el('div.crt-riga.larga.crt-sintesi', {}, [
+    el('span.crt-lab', { text: 'Giudizio di sintesi:' }),
+    el('div.crt-tre', {}, [
+      casella('Luogo', el('span.crt-val', { text: c.luogo })),
+      casella('Patologia', el('span.crt-val', { text: c.classe })),
+      casella('Criticità:', pieno(c, c.criticita)),
+    ]),
+  ]);
+}
+
 /**
- * @param {object} caso        scenario, in uno dei due formati
- * @param {object} opzioni     { compatto: true } per la versione ridotta
+ * @param {object} caso      scenario, in uno dei due formati
+ * @param {object} opzioni   { cornice: true } per metterlo dentro il tablet
  */
 export function cartellino(caso, opzioni = {}) {
   const c = cartellinoDi(caso);
-  const criticita = c.criticita;
-
-  const intestazione = el('div.crt-top', {}, [
-    el('span.crt-marchio', { text: 'CARTELLINO DI CO118' }),
-    el('span.crt-titolo', { text: 'DETTAGLIO INTERVENTO' }),
-    el('div.crt-criticita', {}, [
-      el('span.crt-lab', { text: 'Criticità' }),
-      el(`span.crt-badge.crt-${criticita}`, {
-        text: criticita,
-        title: `Codice ${CRITICITA_ESTESA[criticita] || ''}`,
-      }),
-    ]),
-  ]);
-
-  if (opzioni.compatto) {
-    return el('div.cartellino.compatto', {}, [
-      intestazione,
-      el('div.crt-corpo', {}, [
-        riga('Indirizzo intervento', c.indirizzo, true),
-        riga('Giudizio di sintesi', c.giudizio, true),
-      ]),
-    ]);
-  }
-
   const foglio = el('div.cartellino', {}, [
-    intestazione,
-    el('div.crt-corpo', {}, [
-      riga('Operatore creazione', c.operatore),
-      riga('Data creazione', c.data),
-      riga('Patologia', c.patologia),
-      riga('Luogo', c.luogo),
-      riga('Poco collaborativo', c.collaborativo),
-      riga('Giudizio di sintesi', c.giudizio, true),
-      riga('Note', c.note, true),
-      riga('Indirizzo intervento', c.indirizzo, true),
-      riga('Coordinate inserite', c.coordinate),
-      riga('Categoria', c.categoria),
+    el('div.crt-top', {}, [
+      el('span.crt-marchio', { text: 'CARTELLINO DI CO118' }),
+      el('span.crt-pagina', { text: 'Pagina 1 di 1' }),
     ]),
-    el('div.crt-sezione', { text: 'SCENARIO' }),
+    el('div.crt-ente', {}, [
+      el('span.crt-croce', { 'aria-hidden': 'true' }),
+      el('span.crt-ares', { text: 'ARES 118' }),
+      el('span.crt-co', { text: 'CENTRALE OPERATIVA - CO118' }),
+    ]),
+    sezione('DETTAGLIO INTERVENTO'),
     el('div.crt-corpo', {}, [
-      riga('Vede accaduto', c.accaduto, true),
-      riga('Numero persone coinvolte', c.persone),
+      riga('Operatore creazione:', c.operatore),
+      riga('Data creazione:', c.data),
+      riga('Poco collaborativo:', c.collaborativo),
+      sintesiInTre(c),
+      riga('Note:', c.note),
+      riga('Indirizzo intervento:', c.indirizzo),
+      riga('Coordinate inserite:', c.coordinate),
+      riga('Categoria:', c.categoria),
+    ]),
+    sezione('SCENARIO'),
+    el('div.crt-corpo', {}, [
+      riga('Vede accaduto:', c.vede),
+      riga('Numero persone coinvolte:', c.persone),
+      el('div.crt-riga.larga', {}, [
+        el('span.crt-lab', { text: 'Giudizio di sintesi:' }),
+        pieno(c, c.sintesi, '.crt-codice'),
+      ]),
+      riga('Note:', c.motivo),
     ]),
   ]);
 
-  return opzioni.cornice ? dentroIlTablet(caso, foglio) : foglio;
+  return opzioni.cornice ? dentroIlTablet(caso, c, foglio) : foglio;
 }
 
 /* Il tablet di bordo. La cornice è un WebP col buco trasparente: il
-   cartellino ci sta dietro, non sopra un rettangolo verde. Le
-   percentuali del buco stanno nel CSS, misurate sul file. */
-function dentroIlTablet(caso, foglio) {
+   cartellino ci sta dietro. Le percentuali del buco stanno nel CSS,
+   misurate sul file. */
+function dentroIlTablet(caso, c, foglio) {
   const apri = el('button.tablet-apri', {
     type: 'button',
     onclick: () => apriASchermoPieno(caso),
-  }, ['Apri il cartellino']);
+  }, [
+    el(`span.crt-pieno.crt-codice.crt-${c.criticita}`, { text: c.sintesi }),
+    el('span', { text: 'Apri il cartellino' }),
+  ]);
 
   return el('div.tablet-box', {}, [
     el('div.tablet', {}, [
-      el('div.tablet-schermo', {}, [foglio]),
+      el('div.tablet-schermo', {}, [foglio, apri]),
       el('img.tablet-scocca', {
         src: new URL('../../img/toughpad.webp', import.meta.url).href,
         alt: '', 'aria-hidden': 'true', loading: 'lazy',
       }),
     ]),
-    apri,
   ]);
 }
 
-/* Sul telefono il cartellino dentro la cornice non si legge. Si tocca e
-   si apre, come si stacca il Toughbook dal supporto. */
+/* Il cartellino a schermo pieno: un <dialog> vero, aperto con
+   showModal() (guida dialog). Il fuoco dentro, la pagina sotto inerte,
+   Esc lo dà il browser. «Chiudi» sta PRIMA del cartellino: è l'unico
+   elemento focalizzabile e showModal() ci porta il fuoco, scorrendo il
+   foglio fino a lui — in fondo, sul telefono si atterrava sulle note
+   dello SCENARIO invece che sul giudizio di sintesi. Un tocco fuori dal
+   foglio chiude, come si appoggia il tablet. */
 function apriASchermoPieno(caso) {
-  const chiudi = () => {
-    fondo.remove();
-    document.removeEventListener('keydown', suTasto);
-  };
-  const suTasto = (e) => { if (e.key === 'Escape') chiudi(); };
-
-  const fondo = el('div.tablet-pieno', {
-    role: 'dialog', 'aria-label': 'Cartellino della centrale',
-    onclick: (e) => { if (e.target === fondo) chiudi(); },
-  }, [
-    el('div.tablet-foglio', {}, [
-      cartellino(caso),
-      el('button.btn.sm', { type: 'button', onclick: chiudi }, ['Chiudi']),
+  const dialogo = el('dialog.foglio.tablet-foglio', { 'aria-label': 'Cartellino della Centrale' }, [
+    el('div.foglio-azioni', {}, [
+      el('button.btn', { type: 'button', onclick: () => dialogo.close() }, ['Chiudi']),
     ]),
+    cartellino(caso),
   ]);
-
-  document.addEventListener('keydown', suTasto);
-  document.body.append(fondo);
+  /* Su iOS Safari il gesto dal bordo è un «indietro» della cronologia,
+     non chiude il dialog (su Android sì): il router cambia pagina e il
+     modale resterebbe sopra, col caso vecchio. Se l'indirizzo cambia, si chiude. */
+  const alCambioDiPagina = () => dialogo.close();
+  window.addEventListener('hashchange', alCambioDiPagina);
+  dialogo.addEventListener('close', () => {
+    window.removeEventListener('hashchange', alCambioDiPagina);
+    dialogo.remove();
+  });
+  dialogo.addEventListener('click', (e) => {
+    const r = dialogo.getBoundingClientRect();
+    const fuori = e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+    if (fuori) dialogo.close();
+  });
+  document.body.append(dialogo);
+  dialogo.showModal();
 }
 
 /** Solo la fascia colorata del codice, per intestazioni e riepiloghi. */
 export function badgeCriticita(caso) {
   const c = cartellinoDi(caso);
   return el(`span.badge.crt-badge.crt-${c.criticita}`, {
-    text: `codice ${CRITICITA_ESTESA[c.criticita]} dalla centrale`,
+    text: `Codice ${CRITICITA_ESTESA[c.criticita].toLowerCase()} dalla Centrale`,
   });
 }

@@ -1,11 +1,12 @@
 /* =====================================================================
-   MOBILE — adattamenti dei moduli per il telefono.
-   Va caricato per ultimo: contiene solo scostamenti dalle regole base.
-   Il pubblico principale legge da telefono, quindi qui si guarda a tre
-   cose: bersagli grandi da toccare, niente gesti rubati allo scorrimento
-   della pagina, e il monitor del paziente sempre sott'occhio.
-   La barra in basso, la testata e le sottovoci stanno in app.css, col
-   resto del guscio.
+   MOBILE — il tocco, per tutte le pagine.
+   Va caricato per ultimo. Restano qui le regole che valgono dappertutto:
+   bersagli grandi da toccare, niente gesti rubati allo scorrimento, i
+   campi che non fanno ingrandire Safari, i titoli un gradino più
+   piccoli sul telefono. Dalla 2.0.0 gli scostamenti di ogni modulo per
+   il telefono stanno nel foglio del modulo, accanto alle regole che
+   scostano: chi cerca perché il corpo è quadrato sul telefono lo trova
+   in manuale.css, non qui.
    ===================================================================== */
 
 /* ------------------- comportamento del tocco (tutti) ---------------- */
@@ -30,11 +31,10 @@ button, a, input, select, textarea, .chip, .opt, .vit, .sq, summary {
   .btn.sm { min-height: 40px; }
   .chip { min-height: 40px; padding: 8px 14px; }
   .iconbtn { min-height: 44px; min-width: 44px; }
-  .segmentato label, .sottonav a { min-height: 44px; }
+  .segmentato label, .sottonav a, .scelte label, .cod-filtro { min-height: 44px; }
   .kbd { display: none; }
   .opt { padding: 14px 16px 14px 46px; }
   .sq { padding: 12px 14px; }
-  .toc a { padding: 10px 9px; }
   .palette-item { padding: 12px; }
 }
 
@@ -45,79 +45,4 @@ button, a, input, select, textarea, .chip, .opt, .vit, .sq, summary {
   .view-head { margin-bottom: var(--sp-4); }
   .card { padding: var(--sp-4); }
   .card.tight { padding: var(--sp-3); }
-
-  /* ------------------------------ studio --------------------------- */
-  .prose h2, .prose h3 { scroll-margin-top: 108px; }
-  .prose table { min-width: 380px; font-size: var(--fs-sm); }
-  .chapter-nav { flex-direction: column; }
-
-  /* ------------------------------ corpo ---------------------------- */
-  #stage {
-    aspect-ratio: 1 / 1;
-    max-height: 62vh;
-    /* pan-y: lo scorrimento verticale della pagina resta al browser,
-       il trascinamento orizzontale ruota il modello */
-    touch-action: pan-y;
-  }
-  .stage-hint { font-size: 9px; }
-  .hotlabel { font-size: 11.5px; padding: 3px 8px 3px 4px; }
-  .hotlabel .pip { width: 8px; height: 8px; }
-
-  /* ----------------------------- monitor --------------------------- */
-  .scope { height: 158px; }
-  .scope.sm { height: 110px; }
-  .rhythm-pick .btn, .breath-pick .btn { flex: 1 1 auto; justify-content: center; }
-  .decay .big { font-size: var(--fs-lg); }
-
-  /* --------------------------- simulazioni ------------------------- */
-  .simbar { display: block; }
-  .simbar-head { display: flex; margin-left: 0; }
-  .simbar-head .btn { flex: 1; justify-content: center; }
-  .filtri-toggle { display: inline-flex; }
-  .simbar .sim-filters { display: none; }
-  .simbar.open .sim-filters { display: flex; margin-top: var(--sp-3); }
-
-  /* colonna unica in flex: così l'ordine si può cambiare e il monitor
-     può restare appiccicato in alto mentre si scorre */
-  .sim { display: flex; flex-direction: column; align-items: stretch; }
-  .sim-panel { display: contents; }
-  .sim > .card { order: 1; }
-  .sim-panel > .card.tight { order: 2; }
-
-  .pmon {
-    order: -1;
-    position: sticky; top: 44px; z-index: 14;
-    box-shadow: 0 10px 20px -14px rgba(0, 0, 0, .7);
-  }
-  .pmon canvas { height: 48px; }
-  .pmon-head { padding: 6px 10px; }
-  .vit { padding: 7px 7px 8px; }
-  .vit .v { font-size: 19px; }
-  .vit .ref { display: none; }
-  .pmon-foot { padding: 7px 10px; }
-
-  .simlog { max-height: 170px; }
-  .obs { gap: var(--sp-2); }
-  .dispatch { padding: var(--sp-3); font-size: 12.5px; }
-
-  .timeline .tl { grid-template-columns: 42px 14px 1fr auto; gap: var(--sp-2); }
-  .score-hero { padding: var(--sp-4); gap: var(--sp-4); }
-  .score-ring, .score-ring svg { width: 92px; height: 92px; }
-  .score-ring .val b { font-size: 25px; }
-
-  /* ------------------------------ ripasso -------------------------- */
-  .fcard { padding: var(--sp-5) var(--sp-4); min-height: 200px; }
-  .fcard .q { font-size: var(--fs-md); }
-}
-
-/* schermi molto stretti (iPhone SE e simili) */
-@media (max-width: 380px) {
-  .vitals { grid-template-columns: repeat(2, 1fr); }
-}
-
-/* telefono in orizzontale: poca altezza, si recupera spazio */
-@media (max-height: 480px) and (orientation: landscape) {
-  #stage { max-height: 78vh; aspect-ratio: 16 / 10; }
-  .pmon { position: static; }
-  .fcard { min-height: 150px; }
 }

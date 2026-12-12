@@ -16,9 +16,11 @@
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 
 const css = (nome) => readFileSync(new URL(`../assets/css/${nome}`, import.meta.url), 'utf8');
+const FOGLI = readdirSync(new URL('../assets/css/', import.meta.url))
+  .filter((f) => f.endsWith('.css')).sort();
 
 /** I blocchi `@media` di un foglio, col loro contenuto. */
 function blocchiMedia(testo) {
@@ -79,7 +81,7 @@ test('nessun canvas prende l\'altezza in percentuale', () => {
      `aspect-ratio`, quindi la sua altezza è definita e la percentuale si
      risolve davvero. */
   const AMMESSI = ['#stage canvas'];
-  ['lifepak.css', 'app.css', 'intervento.css', 'modules.css', 'mobile.css'].forEach((nome) => {
+  FOGLI.forEach((nome) => {
     css(nome).split('\n').forEach((riga) => {
       if (!/canvas|\.lp-onda/.test(riga)) return;
       if (!/height:\s*\d+%/.test(riga)) return;
@@ -140,9 +142,9 @@ test('il buco dello schermo del tablet resta dove è stato misurato', () => {
      qualcuno le ritocca a occhio il cartellino esce dalla cornice, e da
      un foglio di stile non si vede: da qui sì. Per questo stanno nel
      CSS e non in uno stile in linea dentro il JavaScript. */
-  const testo = css('modules.css');
+  const testo = css('bordo.css');
   const m = /\.tablet-schermo\s*\{([^}]*)\}/.exec(testo);
-  assert.ok(m, '.tablet-schermo non esiste in modules.css');
+  assert.ok(m, '.tablet-schermo non esiste in bordo.css');
   const regola = m[1];
   [['left', '10.84%'], ['top', '25.59%'], ['width', '78.13%'], ['height', '49.12%']]
     .forEach(([prop, val]) => {
@@ -155,7 +157,7 @@ test('sotto gli 820 il cartellino si può aprire, sopra no', () => {
   /* Dentro la cornice, su un telefono, il cartellino è un francobollo:
      si tocca e va a schermo pieno, come si stacca il Toughbook dal
      supporto. Su iPad e desktop si legge già e il bottone sparisce. */
-  const testo = css('modules.css');
+  const testo = css('bordo.css');
   assert.match(testo, /\.tablet-apri\s*\{[^}]*display:\s*none/,
     'il bottone deve partire nascosto');
   const stretti = blocchiMedia(testo).filter((b) => /max-width:\s*819px/.test(b.condizione));
@@ -207,4 +209,26 @@ test('sul telefono le sottovoci non entrano nella barra in basso', () => {
     .filter((r) => /display:\s*none/.test(r))
     .flatMap((r) => r.split('{')[0].split(',').map((x) => x.trim()));
   assert.ok(nascoste.includes(base), `sul telefono «${base}» non è nascosta con la stessa specificità`);
+});
+
+test('le classi delle schede di bordo non ricalcano quelle del LIFEPAK', () => {
+  /* lifepak.css si carica DOPO bordo.css: una regola di bordo che inizia
+     con una classe già definita dallo schermo (.lp-riga) perde in silenzio,
+     e in più quella dello schermo cade su tutte le altre pagine. Una regola
+     che parte da una classe di pagina (.lp-pagina .lp-onda) va bene. */
+  const definite = new Set(css('lifepak.css').match(/\.[a-z][\w-]*/gi));
+  const bordo = css('bordo.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  const prime = [...bordo.matchAll(/(?:^|[}\n])\s*([^@{}\n][^{}]*)\{/g)]
+    .flatMap((m) => m[1].split(',').map((sel) => /^\s*(\.[a-z][\w-]*)/i.exec(sel)?.[1]))
+    .filter(Boolean);
+  const doppie = [...new Set(prime.filter((c) => definite.has(c) && c !== '.lp-pagina'))];
+  assert.deepEqual(doppie, [], `bordo.css riusa classi di lifepak.css: ${doppie.join(', ')}`);
+});
+
+test('nessun foglio di stile contiene una recinzione di codice', () => {
+  /* Tre apici inversi incollati dal piano si attaccano al selettore
+     seguente e la regola cade senza errori. */
+  for (const f of readdirSync(new URL('../assets/css/', import.meta.url))) {
+    assert.ok(!css(f).includes('```'), `${f} contiene una recinzione di codice`);
+  }
 });

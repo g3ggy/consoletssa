@@ -1,0 +1,37 @@
+/* =====================================================================
+   TURNO — per ora è la lobby: come si esce, non quale chiamata arriva.
+   La catena delle missioni arriva con la fase 4 del rinnovo.
+   ===================================================================== */
+.lob { display: grid; gap: var(--sp-3); max-width: 720px; }
+.lob-sez { display: grid; gap: var(--sp-3); }
+
+.lob-manopola { display: grid; gap: 6px; }
+.lob-lab { font-size: var(--fs-sm); font-weight: 600; color: var(--ink-2); }
+.lob-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.lob-riga { display: flex; align-items: center; gap: var(--sp-3); flex-wrap: wrap; }
+.lob-riga span { flex: 1; min-width: 0; color: var(--ink-2); font-size: var(--fs-sm); }
+
+/* Il sorteggio è cieco: niente anteprima, solo fra quanti si pesca
+   (trappola in CLAUDE.md). */
+.lob-dado {
+  display: grid; gap: 8px; justify-items: center; text-align: center;
+  padding: var(--sp-4); border: 1px dashed var(--line-forte); border-radius: var(--r-md);
+  color: var(--ink-2);
+}
+.lob-dado p { margin: 0; }
+.lob-dado small { display: block; margin-top: 4px; }
+/* `--amber` e non `--warn`: il token d'allarme del progetto è quello. */
+.lob-vuoto { color: var(--amber); }
+
+.lob-elenco { display: grid; gap: 8px; }
+
+.lob-parti { width: 100%; padding: 15px; font-size: 1rem; font-weight: 700; }
+.lob-parti[disabled] { opacity: .45; cursor: not-allowed; }
+
+.lob-vecchi {
+  display: flex; align-items: center; gap: var(--sp-2);
+  width: 100%; text-align: left; color: var(--ink); font: inherit; cursor: pointer;
+}
+.lob-vecchi span { flex: 1; color: var(--ink-3); font-size: var(--fs-sm); }
+.lob-freccia { flex: 0 0 auto; color: var(--ink-3); font-size: 18px; }

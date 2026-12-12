@@ -13,6 +13,7 @@ import { creaLifepak } from '../core/lifepak.js';
 import { creaIntervento } from '../core/sim-engine.js';
 import { NOMI_MEMBRO } from '../core/squadra.js';
 import { assettoDaIndirizzo } from '../core/lobby.js';
+import { TIPO_CASO } from '../data/scenari.js';
 import { AZIONI } from '../data/azioni.js';
 import { costruisciTabs, costruisciLista } from './intervento-palette.js';
 import { CASI, CASI_INDICE } from '../data/casi.js';
@@ -314,7 +315,7 @@ function aggiornaPrimaImpressione() {
   }));
 
   mount(n.impressione,
-    el('p.step-num', { style: { margin: '0' }, text: 'prima di toccarlo' }),
+    el('p.step-num', { style: { margin: '0' }, text: 'Prima di toccarlo' }),
     el('h3', { text: 'Cosa pensi che sia?' }),
     el('p.impressione-nota', { text: 'Si cambia quando vuoi, mentre raccogli.' }),
     opzioni);
@@ -352,7 +353,7 @@ function aggiornaDecisione() {
   });
 
   mount(n.decisione,
-    el('p.step-num', { style: { margin: '0' }, text: 'succede adesso' }),
+    el('p.step-num', { style: { margin: '0' }, text: 'Succede adesso' }),
     el('h3', { text: d.domanda }),
     opzioni);
 }
@@ -554,7 +555,7 @@ export function render(params) {
   const vista = el('div.view.intervento', {}, [
     el('div.int-top', {}, [
       el('div', {}, [
-        el('p.step-num', { style: { margin: '0' }, text: caso.tipo }),
+        el('p.step-num', { style: { margin: '0' }, text: TIPO_CASO[caso.tipo] || caso.tipo }),
         el('h2', { text: caso.titolo }),
       ]),
       badgeCriticita(caso),

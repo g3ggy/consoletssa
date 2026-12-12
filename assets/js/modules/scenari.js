@@ -15,7 +15,7 @@ import { el, mount, $, shuffle, pick, formatSeconds } from '../core/dom.js';
 import { icon, toast, scoreRing } from '../core/ui.js';
 import { navigate } from '../core/router.js';
 import { creaLifepak } from '../core/lifepak.js';
-import { SCENARI, OPZIONI, VITAL_META, DIFFICOLTA, LIMITI_VITALI } from '../data/scenari.js';
+import { SCENARI, OPZIONI, VITAL_META, DIFFICOLTA, LIMITI_VITALI, TIPO_CASO } from '../data/scenari.js';
 import { cartellino, badgeCriticita } from '../core/cartellino.js';
 
 const PASSI = [
@@ -126,7 +126,7 @@ function buildPanel() {
       el('div.pmon-foot', {}, [
         timerNode,
         el('span', { style: { flex: '1' } }),
-        el('span', {}, [document.createTextNode('punti '), scoreNode]),
+        el('span', {}, [document.createTextNode('Punti '), scoreNode]),
       ]),
     ]),
     el('div.card.tight', {}, [
@@ -403,7 +403,7 @@ function renderBody() {
         el('p.lbl', { text: 'La scena' }),
         el('p', { text: caso.scena.testo }),
         caso.scena.rischio
-          ? el('p', { style: { marginTop: '8px' } }, [el('span.badge.b-warn', { text: `rischio: ${caso.scena.rischio}` })])
+          ? el('p', { style: { marginTop: '8px' } }, [el('span.badge.b-warn', { text: `Rischio: ${caso.scena.rischio}` })])
           : null,
       ]),
       el('div.box', {}, [
@@ -483,7 +483,7 @@ function renderBody() {
       el('p.sub', { text: 'Obiettivo: valutazione primaria completa sotto i 90 secondi.' }),
     ]);
     if (S.step === 4 && !$('.vit.on', host.panel)) {
-      s.append(el('div.row', {}, [el('span.badge.b-warn', { text: 'in attesa delle rilevazioni' })]));
+      s.append(el('div.row', {}, [el('span.badge.b-warn', { text: 'In attesa delle rilevazioni' })]));
     }
     box.append(s);
   }
@@ -580,7 +580,7 @@ function renderBody() {
       // Il ragguaglio per esteso, da leggere ad alta voce: sapere che
       // ordine seguire non basta, serve sentire come suona.
       s.append(el('div.copione', {}, [
-        el('div.t', { text: 'quello che dici, per esteso' }),
+        el('div.t', { text: 'Quello che dici, per esteso' }),
         el('p', { text: caso.ragguaglio }),
         el('p.copione-nota', { text: 'Provalo ad alta voce: se ci metti più di trenta secondi, stai raccontando invece di consegnare.' }),
       ]));
@@ -633,27 +633,27 @@ function debrief() {
       ]),
     ]),
     el('div.dbox', {}, [
-      el('div.t', { text: 'come si sviluppa l\'intervento' }),
+      el('div.t', { text: 'Come si sviluppa l\'intervento' }),
       el('div.timeline', {}, linea),
     ]),
     el('div.dbox.ok', {}, [
-      el('div.t', { text: 'chiave di lettura' }),
+      el('div.t', { text: 'Chiave di lettura' }),
       el('p', { style: { margin: '0' }, text: caso.chiave }),
     ]),
     el('div.dbox.warn', {}, [
-      el('div.t', { text: 'la trappola' }),
+      el('div.t', { text: 'La trappola' }),
       el('p', { style: { margin: '0' }, text: caso.trappola }),
     ]),
     el('div.dbox', {}, [
-      el('div.t', { text: 'il ragguaglio, come lo diresti' }),
+      el('div.t', { text: 'Il ragguaglio, come lo diresti' }),
       el('p.handover', { style: { margin: '0' }, text: caso.ragguaglio }),
     ]),
     el('div.dbox', {}, [
-      el('div.t', { text: 'codice corretto' }),
+      el('div.t', { text: 'Il codice giusto' }),
       el('p', { style: { margin: '0' }, html: `<span class="badge b-${caso.codice}">${codice.t}</span> — ${codice.w}` }),
     ]),
     el('div.dbox', {}, [
-      el('div.t', { text: 'da rileggere sul manuale' }),
+      el('div.t', { text: 'Da rileggere sul manuale' }),
       el('div.links-out', {}, caso.capitoli.map((slug) => el('button.btn.sm', {
         type: 'button', onclick: () => navigate('studio', slug),
       }, [`Capitolo ${slug.replace('cap-', '')}`]))),
@@ -747,9 +747,9 @@ function nuovoCaso(forceId) {
   host.title.textContent = scelto.titolo;
   host.meta.replaceChildren(...[
     badgeCriticita(scelto),
-    el('span.badge.b-no', { text: scelto.tipo }),
+    el('span.badge.b-no', { text: TIPO_CASO[scelto.tipo] || scelto.tipo }),
     el('span.badge.b-no', { text: DIFFICOLTA[scelto.difficolta].label }),
-    filtro.esame ? el('span.badge.b-warn', { text: 'modalità esame' }) : null,
+    filtro.esame ? el('span.badge.b-warn', { text: 'Modalità esame' }) : null,
   ].filter(Boolean));
 
   S.log = [];
@@ -827,8 +827,8 @@ function vistaScenario(idCaso) {
 
   const view = el('div.view', {}, [
     el('div.view-head', {}, [
-      el('h2', { text: 'Scenari a domande' }),
-      el('p', { text: 'Il banco vecchio, a otto passi. Il monitor a lato resta sempre visibile: parametri, cronometro della primaria e diario delle azioni. Alla fine il debriefing ti dice dove hai sbagliato e perché.' }),
+      el('h1', { text: 'Scenari a domande' }),
+      el('p', { text: 'Otto passi con le domande a scelta, dalla chiamata al ragguaglio. Accanto alle domande ci sono il monitor, il cronometro della primaria e il diario delle azioni. Alla fine il debriefing ti dice dove hai sbagliato e perché.' }),
     ]),
     barraFiltri,
     el('div.sim', {}, [
@@ -858,8 +858,8 @@ export function destroy() {
 function vistaElenco() {
   return el('div.view', {}, [
     el('div.view-head', {}, [
-      el('h2', { text: 'Scenari a domande' }),
-      el('p', { text: 'Il banco vecchio, a otto passi con le domande a scelta. Ne restano cinque: spariscono man mano che li portiamo sul motore a tempo.' }),
+      el('h1', { text: 'Scenari a domande' }),
+      el('p', { text: `Otto passi con le domande a scelta, dalla chiamata al ragguaglio. Sono ${SCENARI.length}, e uno alla volta diventano missioni del turno.` }),
     ]),
     el('div.pickgrid', {}, SCENARI.map((c) => el('button.pickcard', {
       type: 'button', onclick: () => navigate('scenari', c.id),
@@ -867,7 +867,7 @@ function vistaElenco() {
       el('b', { text: c.titolo }),
       el('span', { text: c.dispatch.testo }),
       el('div.row', { style: { marginTop: '8px' } }, [
-        el('span.badge.b-no', { text: c.tipo }),
+        el('span.badge.b-no', { text: TIPO_CASO[c.tipo] || c.tipo }),
         el('span.badge.b-no', { text: DIFFICOLTA[c.difficolta].label }),
       ]),
     ]))),

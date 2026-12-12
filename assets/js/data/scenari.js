@@ -343,6 +343,10 @@ export const OPZIONI = {
    nei primi passi, dove prima erano tutti uguali. */
 SCENARI.forEach((caso) => Object.assign(caso, DETTAGLI_ARRIVO[caso.id] || {}));
 
+/* I tipi stanno minuscoli nei dati; a video sono un'etichetta e vanno
+   scritti per esteso, non stampati come sono. */
+export const TIPO_CASO = { medico: 'Medico', trauma: 'Trauma' };
+
 export const DIFFICOLTA = {
   1: { label: 'Base', desc: 'Quadro tipico, segni evidenti.' },
   2: { label: 'Intermedio', desc: 'Richiede di collegare più segni.' },

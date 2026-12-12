@@ -538,7 +538,7 @@ function infoCard(data) {
   const node = el('div.card.organ-info');
   node.innerHTML = `
     <p class="kicker">${data.kicker}</p>
-    <h3>${data.title}</h3>
+    <h2>${data.title}</h2>
     <p>${data.body}</p>
     <ul>${data.list.map((li) => `<li>${li}</li>`).join('')}</ul>
     ${data.quote ? `<p class="quote">${data.quote}</p>` : ''}`;
@@ -557,7 +557,7 @@ export function render() {
   });
   const progressBar = el('i', { style: { width: '6%' } });
   const loading = el('div.stage-loading', {}, [
-    el('span', { text: 'caricamento del modello' }),
+    el('span', { text: 'Carico il modello…' }),
     el('div.meter', {}, [progressBar]),
   ]);
 
@@ -569,8 +569,8 @@ export function render() {
   const stage = el('div', { id: 'stage' }, [
     el('div.stage-hint', {
       text: touch
-        ? 'trascina in orizzontale per ruotare · tocca un punto rosso'
-        : 'trascina per ruotare · rotella per lo zoom · tocca un punto rosso',
+        ? 'Trascina di lato per girarlo · tocca un punto rosso'
+        : 'Trascina per girarlo · rotella per avvicinarti · tocca un punto rosso',
     }),
     tools,
     overlay,
@@ -602,29 +602,26 @@ export function render() {
   const posButtons = POSITIONS.map((p) => el('button.chip', {
     type: 'button', 'data-pos': p.key, 'aria-pressed': String(p.key === 'standing'),
   }, [p.label]));
-  const posNote = el('p', {
-    style: { margin: '10px 0 0', color: 'var(--ink-3)', fontSize: '13px' },
-    text: POSITIONS[0].note,
-  });
+  const posNote = el('p.corpo-nota', { text: POSITIONS[0].note });
 
   const view = el('div.view', {}, [
     el('div.view-head', {}, [
-      el('h2', { text: 'Il corpo del paziente' }),
+      el('h1', { text: 'Il corpo del paziente' }),
       el('p', { text: 'Accendi i livelli per vedere quello che il manuale descrive a parole: dove stanno gli organi, dove si irradia il dolore cardiaco, dove compaiono i segni della scarica adrenergica.' }),
     ]),
     el('div.grid.g-2', {}, [
       el('div', {}, [
         el('div.stage-wrap', {}, [stage]),
-        el('div.card.tight', { style: { marginTop: '12px' } }, [
-          el('p.lbl', { text: 'Vista' }),
+        el('div.card.tight.corpo-scheda', {}, [
+          el('h2.card-titolo', { text: 'Vista' }),
           el('div.row', {}, [...vistaChips, resetChip]),
         ]),
-        el('div.card.tight', { style: { marginTop: '12px' } }, [
-          el('p.lbl', { text: 'Livelli' }),
+        el('div.card.tight.corpo-scheda', {}, [
+          el('h2.card-titolo', { text: 'Livelli' }),
           el('div.row', {}, layerChips),
         ]),
-        el('div.card.tight', { style: { marginTop: '12px' } }, [
-          el('p.lbl', { text: 'Posizione del paziente' }),
+        el('div.card.tight.corpo-scheda', {}, [
+          el('h2.card-titolo', { text: 'Posizione del paziente' }),
           el('div.row', {}, posButtons),
           posNote,
           el('div.row', { style: { marginTop: '12px' } }, [spinChip, animaChip]),
@@ -651,7 +648,7 @@ export function render() {
       });
     } catch (err) {
       console.error('[corpo] WebGL non disponibile', err);
-      mount(loading, el('span', { text: 'questo browser non supporta WebGL' }));
+      mount(loading, el('span', { text: 'Questo browser non riesce a disegnare il modello 3D.' }));
       return;
     }
 
@@ -660,9 +657,9 @@ export function render() {
       .catch((err) => {
         console.error('[corpo] modello non caricato', err);
         mount(loading,
-          el('span', { text: 'modello non caricato' }),
-          el('small', { text: 'atteso in assets/models/patient.glb' }));
-        toast('Modello 3D non disponibile', 'Manca il file assets/models/patient.glb.', 'err');
+          el('span', { text: 'Il modello non si è caricato.' }),
+          el('small', { text: 'Ricarica la pagina: di solito la connessione si è interrotta a metà.' }));
+        toast('Il modello 3D non si è caricato', 'Ricarica la pagina per riprovare.', 'err');
       });
 
     layerChips.forEach((chip) => chip.addEventListener('click', () => {

@@ -50,6 +50,11 @@ code, kbd { font-family: var(--codice); font-size: .9em; }
 hr { border: 0; border-top: 1px solid var(--line); margin: var(--sp-5) 0; }
 img { max-width: 100%; height: auto; }
 
+/* I gruppi di radio stanno in un fieldset per il lettore di schermo,
+   non per il disegno: niente cornice né rientro. */
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+legend { padding: 0; }
+
 :focus-visible {
   outline: 2px solid var(--blue);
   outline-offset: 2px;
@@ -97,6 +102,10 @@ img { max-width: 100%; height: auto; }
 .prose h2 { font-size: var(--fs-lg); margin: var(--sp-6) 0 var(--sp-2); scroll-margin-top: 96px; }
 .prose h3 { font-size: var(--fs-md); margin: var(--sp-5) 0 var(--sp-2); scroll-margin-top: 96px; }
 .prose h4 { font-size: var(--fs-base); margin: var(--sp-4) 0 var(--sp-2); color: var(--ink-2); }
+/* Nel capitolo i titoli salgono di un rango (### è h2, per non saltare un
+   livello sotto l'h1 della pagina) ma devono restare grandi come prima. */
+.prose.capitolo h2 { font-size: var(--fs-md); margin: var(--sp-5) 0 var(--sp-2); }
+.prose.capitolo h3 { font-size: var(--fs-base); margin: var(--sp-4) 0 var(--sp-2); color: var(--ink-2); }
 .prose p { margin: 0 0 var(--sp-4); }
 .prose strong { font-weight: 700; }
 

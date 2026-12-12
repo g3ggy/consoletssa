@@ -14,6 +14,7 @@ import { navigate } from '../core/router.js';
 import { daChi } from '../core/anamnesi.js';
 import { DOMANDE } from '../data/domande.js';
 import { nomeClasse } from '../data/classi-patologia.js';
+import { manualCache } from '../core/manual.js';
 
 /* Il diario si disegna in due posti — quello che scorre nel vivo e
    quello fermo del debriefing — e le icone devono essere le stesse.
@@ -162,6 +163,13 @@ export function grafico(storico, eventi) {
 
 const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.round(s) % 60).padStart(2, '0')}`;
 
+/* Il titolo vero del capitolo, se il manuale è già caricato (main.js
+   lo carica all'avvio per la ricerca); se no basta il numero. */
+function titoloCapitolo(slug) {
+  const c = manualCache()?.chapters.find((x) => x.slug === slug);
+  return c ? `${c.n}. ${c.title}` : `Capitolo ${slug.replace('cap-', '')}`;
+}
+
 /* Quello che non serviva. Non toglie punti — in servizio nessuno te ne
    toglie — ma i secondi si vedono, e si vedono accanto alle finestre che
    hai mancato: è lì che il conto diventa concreto. */
@@ -175,7 +183,7 @@ function sezioneTempoButtato(p) {
     : 'Stavolta sei rimasto dentro i tempi lo stesso.';
 
   return el('section.dbox.deb-sez', {}, [
-    el('div.t', { text: 'il tempo che non torna' }),
+    el('h2.t', { text: 'Il tempo che non torna' }),
     el('h3', { text: `${mmss(b.secondi)} su gesti che non servivano` }),
     el('p.deb-nota', { text: nota }),
     el('ul.deb-elenco', {}, b.voci.map((v) => el('li', {}, [
@@ -194,7 +202,7 @@ function sezioneTempoButtato(p) {
 function sezioneInversioni(p) {
   if (!p.inversioni || !p.inversioni.length) return null;
   return el('section.dbox.deb-sez', {}, [
-    el('div.t', { text: 'quello che va fatto prima' }),
+    el('h2.t', { text: 'Quello che va fatto prima' }),
     el('h3', { text: p.inversioni.length === 1 ? 'Un passo saltato' : `${p.inversioni.length} passi saltati` }),
     el('ul.deb-elenco', {}, p.inversioni.map((x) => el('li', {}, [
       el('span', { text: x.perche }),
@@ -222,7 +230,7 @@ function sezioneBombola(p) {
       : 'Il flusso era già chiuso quando avete consegnato.');
 
   return el('section.dbox.deb-sez', {}, [
-    el('div.t', { text: 'l\'ossigeno che hai dato' }),
+    el('h2.t', { text: 'L\'ossigeno che hai dato' }),
     el('h3', { text: titolo }),
     el('p.deb-nota', { text: nota }),
     el('p.deb-nota', {
@@ -241,7 +249,7 @@ function sezioneSospetto(p) {
 
   if (!s.finale) {
     return el('section.dbox.deb-sez', {}, [
-      el('div.t', { text: 'cosa avevi davanti' }),
+      el('h2.t', { text: 'Cosa avevi davanti' }),
       el('h3', { text: 'Non hai mai detto cosa pensavi' }),
       el('p', { text: `Era un quadro di tipo ${s.attesaLabel}.` }),
     ]);
@@ -264,7 +272,7 @@ function sezioneSospetto(p) {
   }
 
   return el('section.dbox.deb-sez', {}, [
-    el('div.t', { text: 'cosa avevi davanti' }),
+    el('h2.t', { text: 'Cosa avevi davanti' }),
     el('h3', { text: s.giusto ? 'L\'hai inquadrato' : 'Il quadro era un altro' }),
     el('p', { text: righe.join(' ') }),
   ]);
@@ -280,7 +288,7 @@ export function mostraDebriefing(sim, n) {
 
   const vista = el('div.view.debrief', {}, [
     el('div.view-head', {}, [
-      el('h2', { text: 'Debriefing' }),
+      el('h1', { text: 'Debriefing' }),
       el('p', { text: caso.titolo }),
     ]),
 
@@ -303,12 +311,12 @@ export function mostraDebriefing(sim, n) {
     ...[sezioneSospetto(p), sezioneInversioni(p), sezioneTempoButtato(p), sezioneBombola(p)].filter(Boolean),
 
     el('div.dbox', {}, [
-      el('div.t', { text: 'come è andato il paziente' }),
+      el('h2.t', { text: 'Com\'è andato il paziente' }),
       grafico(p.storico, eventi),
     ]),
 
     p.esordio ? el('div.dbox', {}, [
-      el('div.t', { text: 'il tempo dall\'esordio' }),
+      el('h2.t', { text: 'Il tempo dall\'esordio' }),
       el('div.tempi', {}, [
         el('div', {}, [
           el('b', { text: formatSeconds(p.esordio.primaDiVoi) }),
@@ -326,7 +334,7 @@ export function mostraDebriefing(sim, n) {
     ]) : null,
 
     el('div.dbox', {}, [
-      el('div.t', { text: 'quello che serviva' }),
+      el('h2.t', { text: 'Quello che serviva' }),
       el('div.pagella', {}, p.necessarie.map((r) => el(`div.voce.${r.fatta ? (r.ritardo ? 'tardi' : 'ok') : 'no'}`, {}, [
         el('span.m'),
         el('span.l', {}, [
@@ -342,7 +350,7 @@ export function mostraDebriefing(sim, n) {
     ]),
 
     p.anamnesi.voci.length ? el('div.dbox', {}, [
-      el('div.t', { text: 'quello che hai raccolto' }),
+      el('h2.t', { text: 'Quello che hai raccolto' }),
       el('div.pagella', {}, p.anamnesi.voci.map((v) => el(`div.voce.${v.qualita === 'buona' ? 'ok' : 'tardi'}`, {}, [
         el('span.m'),
         el('span.l', {}, [
@@ -361,7 +369,7 @@ export function mostraDebriefing(sim, n) {
     ]) : null,
 
     p.dannose.length ? el('div.dbox.warn', {}, [
-      el('div.t', { text: 'quello che ha fatto danno' }),
+      el('h2.t', { text: 'Quello che ha fatto danno' }),
       ...p.dannose.map((r) => el('p', { style: { margin: '0 0 8px' } }, [
         el('b', { text: `${r.label}. ` }),
         r.perche,
@@ -369,12 +377,12 @@ export function mostraDebriefing(sim, n) {
     ]) : null,
 
     el('div.dbox.warn', {}, [
-      el('div.t', { text: 'la trappola' }),
+      el('h2.t', { text: 'La trappola' }),
       el('p', { style: { margin: '0' }, text: caso.trappola }),
     ]),
 
     el('div.dbox', {}, [
-      el('div.t', { text: 'il ragguaglio, come lo diresti' }),
+      el('h2.t', { text: 'Il ragguaglio, come lo diresti' }),
       el('p.handover', { style: { margin: '0' }, text: caso.ragguaglio }),
 
       /* Il modello dice come si parla; il confronto dice quanto di quel
@@ -383,7 +391,7 @@ export function mostraDebriefing(sim, n) {
          nessuno potrà più recuperare. */
       p.ragguaglio.totale ? el('div.rag-conf', {}, [
         el('div.lbl', {
-          text: `di ${p.ragguaglio.totale} cose che il ragguaglio dice, ${p.ragguaglio.tue} le hai davvero`,
+          text: `Di ${p.ragguaglio.totale} cose che il ragguaglio dice, ${p.ragguaglio.tue} le hai davvero`,
         }),
         ...p.ragguaglio.voci.map((v) => el(`div.rag-voce${v.tuo ? '.tua' : ''}`, {}, [
           el('span.m'),
@@ -393,14 +401,14 @@ export function mostraDebriefing(sim, n) {
     ]),
 
     el('div.dbox', {}, [
-      el('div.t', { text: 'da rileggere sul manuale' }),
-      el('div.links-out', {}, (caso.capitoli || []).map((slug) => el('button.btn.sm', {
-        type: 'button', onclick: () => navigate('studio', slug),
-      }, [`Capitolo ${slug.replace('cap-', '')}`]))),
+      el('h2.t', { text: 'Da rileggere sul manuale' }),
+      el('ul.deb-capitoli', {}, (caso.capitoli || []).map((slug) => el('li', {}, [
+        el('a', { href: `#/studio/${slug}`, text: titoloCapitolo(slug) }),
+      ]))),
     ]),
 
     el('div.dbox', {}, [
-      el('div.t', { text: 'il diario completo' }),
+      el('h2.t', { text: 'Il diario completo' }),
       el('div.diario.statico', {}, sim.diario.map((r) => el(`div.riga.${r.tipo}`, {}, [
         el('span.ora', { text: formatSeconds(r.t) }),
         el('span.seg', { text: ICONA_RIGA[r.tipo] || '·' }),
