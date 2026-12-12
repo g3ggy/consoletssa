@@ -627,8 +627,9 @@ scostamenti trovati provando:
 - `docs/superpowers/plans/2026-12-12-guscio-e-faccia.md`
 - `docs/superpowers/plans/2026-12-12-moduli-faccia-nuova.md`
 
-**Fatta la fase 3 (12 dicembre 2026): è la 2.1.0, non ancora
-pubblicata.** L'intervento da telefono: le domande bloccanti in un
+**Fatta la fase 3 (12 dicembre 2026): è la 2.1.0, pubblicata il 12
+dicembre** (commit aa69090, verificata su GitHub Pages; manca la prova
+vera su iPhone, che fa l'autore). L'intervento da telefono: le domande bloccanti in un
 foglio modale che sale dal basso, il monitor in una striscia incollata in
 testa che apre il LIFEPAK intero, il cartellino a bottone sotto i 600
 punti. Con questa sono chiusi tutti e tre i difetti di agosto. Piano, con
