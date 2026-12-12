@@ -587,9 +587,8 @@ riscritto e i codici sono già fatti. Specifica e ordine delle fasi:
 
 - `docs/superpowers/specs/2026-12-12-rinnovo-design.md`
 
-**Fatte le fasi 1 e 2 (12 dicembre 2026): sono la 2.0.0**, già scritta in
-`versione.js` e `sw.js` ma **non ancora pubblicata** (commit e push li
-decide l'autore). La faccia nuova sui token e il guscio a quattro sezioni
+**Fatte le fasi 1 e 2 (12 dicembre 2026): sono la 2.0.0, pubblicata il 12
+dicembre** (commit 2d0b2f0 e 190533f, verificata su GitHub Pages). La faccia nuova sui token e il guscio a quattro sezioni
 (fase 1), poi i moduli uno a uno (fase 2): il manuale a due pagine con
 l'indice per parti e il rimando alle missioni; Bordo con il tablet e la
 guida al giudizio di sintesi, il LIFEPAK da toccare e il foglio dei codici
